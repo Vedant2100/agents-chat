@@ -28,7 +28,7 @@ Talk to the room. The right agent picks it up. The other speaks only if it knows
 >
 > **Pally:** Then I'll hold the 7pm ride.
 
-You sent 2 and read 4. Best when you want to see everything. The cost: you are still the one noticing clashes and deciding who does what.
+You sent 2 and read 4. Best when you want to see everything. The cost: you read everything, and sort out every clash yourself.
 
 ### They settle it first
 
