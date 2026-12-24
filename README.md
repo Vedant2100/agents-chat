@@ -25,7 +25,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
   (`/wallpaper` still serves the Mac desktop picture, but the page no longer uses it.)
 
 ## Ideas
-[`ideas/`](ideas/) has five clickable mocks for a single place to run both agents and their GitHub issues.
+[`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.
 
 ## Add a chat
 Add an entry to `chats.json` with the Messages group name or contact name and a free port.
