@@ -1,0 +1,863 @@
+#!/usr/bin/env python3
+"""Local web pages for iMessage conversations (Instinct, Pally, ...).
+
+One process serves every chat listed in chats.json, each on its own port.
+Reads ~/Library/Messages/chat.db (read-only), sends text and files through the
+Messages app via AppleScript, and uses your current macOS wallpaper as the page
+background. Listens on 127.0.0.1 only. No accounts, no cloud, stdlib only.
+"""
+import glob
+import http.client
+import json
+import mimetypes
+import os
+import plistlib
+import re
+import shutil
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlparse
+
+HOME = os.path.expanduser("~")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DB = os.environ.get("INSTINCT_DB", f"{HOME}/Library/Messages/chat.db")
+AB_GLOB = os.environ.get("INSTINCT_AB", f"{HOME}/Library/Application Support/AddressBook/**/*.abcddb")
+DRY_RUN = os.environ.get("INSTINCT_DRYRUN") == "1"
+ATT_ROOT = os.path.realpath(f"{HOME}/Library/Messages/Attachments")
+# Messages reliably sends files that live under ~/Pictures; files elsewhere can fail silently.
+UPLOAD_DIR = os.environ.get("CHAT_UPLOAD_DIR", f"{HOME}/Pictures/Chat Uploads")
+STATE_DIR = os.environ.get("CHAT_STATE_DIR", f"{HOME}/Library/Application Support/InstinctChat")
+QUEUE_QUIET = 8  # seconds without a new bubble before a reply counts as finished
+CACHE = os.path.join(tempfile.gettempdir(), "instinct-chat-cache")
+MAX_UPLOAD = 100 * 1024 * 1024
+APPLE_EPOCH = 978307200
+IMG_EXT = (".jpg", ".jpeg", ".png", ".heic", ".heif", ".avif", ".webp", ".gif", ".tif", ".tiff", ".bmp")
+
+
+# ---------------------------------------------------------------- Messages db
+
+def db():
+    c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=5)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def decode_body(blob):
+    """Pull the plain string out of an attributedBody typedstream (macOS 13+ stores text here)."""
+    if not blob:
+        return None
+    try:
+        b = bytes(blob)
+        i = b.find(b"NSString")
+        if i < 0:
+            return None
+        b = b[i + 8:]
+        j = b.find(b"+")
+        if j < 0 or j > 8:
+            return None
+        b = b[j + 1:]
+        n = b[0]
+        if n == 0x81:
+            n = int.from_bytes(b[1:3], "little"); s = b[3:3 + n]
+        elif n == 0x82:
+            n = int.from_bytes(b[1:5], "little"); s = b[5:5 + n]
+        else:
+            s = b[1:1 + n]
+        return s.decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def norm(v):
+    v = (v or "").strip().lower()
+    if "@" in v:
+        return ("e", v)
+    d = re.sub(r"\D", "", v)
+    return ("p", d[-10:]) if d else ("x", v)
+
+
+def contacts():
+    """handle-key -> (display name, aliases), from the local Contacts database."""
+    out = {}
+    for f in glob.glob(AB_GLOB, recursive=True):
+        try:
+            c = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=3)
+            names = {}
+            for pk, fn, ln, org, nick in c.execute(
+                    "select Z_PK, ZFIRSTNAME, ZLASTNAME, ZORGANIZATION, ZNICKNAME from ZABCDRECORD"):
+                n = " ".join(x for x in (fn, ln) if x) or org or nick
+                if n:
+                    names[pk] = (n, {x.lower() for x in (n, fn or "", org or "", nick or "") if x})
+            for owner, v in c.execute("select ZOWNER, ZFULLNUMBER from ZABCDPHONENUMBER"):
+                if owner in names and v:
+                    out[norm(v)] = names[owner]
+            for owner, v in c.execute("select ZOWNER, ZADDRESS from ZABCDEMAILADDRESS"):
+                if owner in names and v:
+                    out[norm(v)] = names[owner]
+            c.close()
+        except Exception:
+            pass
+    return out
+
+
+def find_chats(name, force_handle=""):
+    """Return (chat_rowids, send_guid, handle, title) for the named conversation, or None."""
+    c = db()
+    rows = [dict(r) for r in c.execute(
+        """select c.ROWID id, c.guid, c.chat_identifier ident, c.display_name dn, c.style,
+                  (select max(m.date) from chat_message_join j join message m on m.ROWID = j.message_id
+                    where j.chat_id = c.ROWID) last
+           from chat c""")]
+    c.close()
+    want = name.lower()
+    if force_handle:
+        k = norm(force_handle)
+        hits = [r for r in rows if norm(r["ident"]) == k]
+    else:
+        hits = [r for r in rows if (r["dn"] or "").lower() == want]
+        if not hits:
+            book = contacts()
+            keys = {k for k, (n, aliases) in book.items() if want in aliases}
+            hits = [r for r in rows if r["style"] != 43 and norm(r["ident"]) in keys]
+    if not hits:
+        return None
+    hits.sort(key=lambda r: r["last"] or 0, reverse=True)
+    top = hits[0]
+    return [r["id"] for r in hits], top["guid"], top["ident"], top["dn"] or name
+
+
+def ts(d):
+    if not d:
+        return None
+    d = d / 1e9 if d > 1e12 else d
+    return int((d + APPLE_EPOCH) * 1000)
+
+
+def messages(chat_ids, after=0, limit=300):
+    c = db()
+    q = ",".join("?" * len(chat_ids))
+    rows = c.execute(
+        f"""select m.ROWID id, m.text, m.attributedBody ab, m.is_from_me me, m.date d, m.error err,
+                   m.date_read dr, m.is_delivered dl, m.associated_message_type amt,
+                   m.balloon_bundle_id bb, m.item_type it, m.cache_has_attachments att
+            from message m join chat_message_join j on j.message_id = m.ROWID
+            where j.chat_id in ({q}) and m.ROWID > ?
+            group by m.ROWID order by m.date desc limit ?""",
+        (*chat_ids, after, limit)).fetchall()
+    out = []
+    for r in reversed(rows):
+        if r["it"] not in (0, None) or (r["amt"] or 0) >= 2000:
+            continue  # skip group events and tapback reactions
+        text = r["text"] or decode_body(r["ab"]) or ""
+        text = text.replace("￼", "").replace("�", "").strip()
+        atts = []
+        if r["att"]:
+            for a in c.execute(
+                    """select a.ROWID id, a.mime_type mt, a.transfer_name tn, a.filename fn
+                       from attachment a join message_attachment_join x on x.attachment_id = a.ROWID
+                       where x.message_id = ?""", (r["id"],)):
+                if (a["tn"] or "").endswith(".pluginPayloadAttachment"):
+                    continue
+                mt = a["mt"] or mimetypes.guess_type(a["tn"] or "")[0] or ""
+                atts.append({"id": a["id"], "mime": mt, "name": a["tn"] or "attachment"})
+        if not text and not atts:
+            continue
+        out.append({"id": r["id"], "text": text, "me": bool(r["me"]), "t": ts(r["d"]),
+                    "failed": bool(r["err"]), "read": bool(r["dr"]), "delivered": bool(r["dl"]),
+                    "atts": atts})
+    c.close()
+    return out
+
+
+TAPBACKS = {2000: "❤️", 2001: "👍", 2002: "👎", 2003: "😂", 2004: "‼️", 2005: "❓"}
+
+
+def reactions(chat_ids, limit=500):
+    """Current reactions as {message id: [{"e": emoji, "me": bool}]}, from the latest ones in the chat."""
+    c = db()
+    try:
+        cols = {r["name"] for r in c.execute("pragma table_info(message)")}
+        emoji = "m.associated_message_emoji" if "associated_message_emoji" in cols else "null"
+        rows = c.execute(
+            f"""select m.associated_message_guid g, m.associated_message_type k, {emoji} e,
+                       m.is_from_me me, m.handle_id h
+                from message m join chat_message_join j on j.message_id = m.ROWID
+                where j.chat_id in ({",".join("?" * len(chat_ids))})
+                  and m.associated_message_type between 2000 and 3006
+                group by m.ROWID order by m.date desc, m.ROWID desc limit ?""", (*chat_ids, limit)).fetchall()
+        state = {}  # (target guid, who) -> (kind, emoji); a new reaction replaces that person's old one
+        for r in reversed(rows):
+            key = ((r["g"] or "").split("/")[-1].split(":")[-1], "me" if r["me"] else r["h"])
+            kind = r["k"]
+            if kind < 3000:
+                e = r["e"] if kind == 2006 else TAPBACKS.get(kind)
+                if e:
+                    state.pop(key, None)
+                    state[key] = (kind, e)
+            elif key in state and state[key][0] == kind - 1000:
+                del state[key]
+        guids = list({g for g, _ in state})
+        ids = {r["guid"]: r["id"] for r in c.execute(
+            f"select ROWID id, guid from message where guid in ({','.join('?' * len(guids))})", guids)}
+    finally:
+        c.close()
+    out = {}
+    for (g, who), (_, e) in state.items():
+        if g in ids:
+            out.setdefault(ids[g], []).append({"e": e, "me": who == "me"})
+    return out
+
+
+def newest_id():
+    c = db()
+    try:
+        return c.execute("select coalesce(max(ROWID), 0) from message").fetchone()[0]
+    finally:
+        c.close()
+
+
+def attachment_path(att_id):
+    c = db()
+    r = c.execute("select filename, mime_type from attachment where ROWID = ?", (att_id,)).fetchone()
+    c.close()
+    if not r or not r["filename"]:
+        return None, None
+    p = os.path.realpath(os.path.expanduser(r["filename"]))
+    up = os.path.realpath(UPLOAD_DIR)
+    if not (p.startswith(ATT_ROOT + os.sep) or p.startswith(up + os.sep)) or not os.path.isfile(p):
+        return None, None
+    mime = r["mime_type"] or mimetypes.guess_type(p)[0] or "application/octet-stream"
+    if mime in ("image/heic", "image/heif") or p.lower().endswith((".heic", ".heif")):
+        return to_jpeg(p, f"att-{att_id}")
+    return p, mime
+
+
+def to_jpeg(src, key):
+    os.makedirs(CACHE, exist_ok=True)
+    out = os.path.join(CACHE, f"{key}.jpg")
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(src):
+        subprocess.run(["sips", "-s", "format", "jpeg", src, "--out", out], capture_output=True, timeout=60)
+    return (out, "image/jpeg") if os.path.exists(out) else (None, None)
+
+
+# ---------------------------------------------------------------- sending
+
+SEND_CHAT = """on run argv
+tell application "Messages" to send (item 1 of argv) to chat id (item 2 of argv)
+end run"""
+SEND_BUDDY = """on run argv
+tell application "Messages"
+set s to 1st account whose service type = iMessage
+send (item 1 of argv) to participant (item 2 of argv) of s
+end tell
+end run"""
+SEND_FILE_CHAT = """on run argv
+set f to POSIX file (item 1 of argv)
+tell application "Messages" to send f to chat id (item 2 of argv)
+end run"""
+SEND_FILE_BUDDY = """on run argv
+set f to POSIX file (item 1 of argv)
+tell application "Messages"
+set s to 1st account whose service type = iMessage
+send f to participant (item 2 of argv) of s
+end tell
+end run"""
+
+
+def _osa(script_chat, script_buddy, payload, guid, handle):
+    if DRY_RUN:
+        return True, "dry run"
+    r = subprocess.run(["osascript", "-e", script_chat, payload, guid], capture_output=True, text=True, timeout=60)
+    if r.returncode == 0:
+        return True, ""
+    r2 = subprocess.run(["osascript", "-e", script_buddy, payload, handle], capture_output=True, text=True, timeout=60)
+    return r2.returncode == 0, (r2.stderr or r.stderr).strip()
+
+
+def send_text(text, guid, handle):
+    return _osa(SEND_CHAT, SEND_BUDDY, text, guid, handle)
+
+
+def send_file(path, guid, handle):
+    return _osa(SEND_FILE_CHAT, SEND_FILE_BUDDY, path, guid, handle)
+
+
+def safe_name(n):
+    n = os.path.basename(unquote(n or "")).strip() or "file"
+    n = re.sub(r"[^\w.\- ()]+", "_", n)[:120]
+    return n.lstrip(".") or "file"
+
+
+# ---------------------------------------------------------------- voice
+
+WHISPER_MODEL = os.environ.get(
+    "WHISPER_MODEL", f"{HOME}/Library/Application Support/InstinctChat/models/ggml-large-v3-turbo-q5_0.bin")
+MAX_AUDIO = 25 * 1024 * 1024  # about 13 minutes of 16 kHz mono WAV
+WHISPER_IDLE = 300  # unload the model (about 0.8 GB) after this many idle seconds
+
+
+def whisper_bin():
+    # The app launches with a minimal PATH, so check Homebrew's folders directly.
+    for p in (os.environ.get("WHISPER_BIN"), shutil.which("whisper-server"),
+              "/opt/homebrew/bin/whisper-server", "/usr/local/bin/whisper-server"):
+        if p and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+class _UnixHTTP(http.client.HTTPConnection):
+    def __init__(self, path, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self._path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self._path)
+
+
+class Whisper:
+    """Keeps whisper.cpp loaded while voice is in use. It listens on a private socket file, not a port."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc = self.dir = self.timer = None
+
+    def _start(self):
+        if self.proc and self.proc.poll() is None:
+            return
+        self._stop()
+        exe = whisper_bin()
+        if not exe:
+            raise RuntimeError("whisper-server is not installed (brew install whisper-cpp)")
+        if not os.path.isfile(WHISPER_MODEL):
+            raise RuntimeError(f"speech model not found at {WHISPER_MODEL}")
+        self.dir = tempfile.mkdtemp(prefix="chatvoice-")
+        self.sock = os.path.join(self.dir, "w.sock")
+        # The wrapper stops whisper when our end of stdin closes, even if this process is killed.
+        self.proc = subprocess.Popen(
+            ["/bin/sh", "-c", '"$@" </dev/null & p=$!; (while kill -0 $p; do sleep 1; done; kill $$) & '
+                              'w=$!; trap "kill $p $w; exit" TERM; cat >/dev/null; kill $p $w', "sh",
+             exe, "-m", WHISPER_MODEL, "--host", self.sock, "-l", "auto"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=self.dir)
+        end = time.time() + 60
+        while time.time() < end and self.proc.poll() is None:
+            try:
+                c = _UnixHTTP(self.sock, 5)
+                c.request("GET", "/health")
+                ok = c.getresponse().status == 200
+                c.close()
+                if ok:
+                    return
+            except OSError:
+                pass
+            time.sleep(0.1)
+        self._stop()
+        raise RuntimeError("the speech engine did not start")
+
+    def _stop(self):
+        if self.proc:
+            self.proc.stdin.close()
+            try:
+                self.proc.wait(5)
+            except subprocess.TimeoutExpired:
+                self.proc.terminate()
+        if self.dir:
+            shutil.rmtree(self.dir, ignore_errors=True)
+        self.proc = self.dir = None
+
+    def _idle(self):
+        with self.lock:
+            if time.time() - self.used >= WHISPER_IDLE - 1:
+                self._stop()
+
+    def _touch(self):
+        self.used = time.time()
+        if self.timer:
+            self.timer.cancel()
+        self.timer = threading.Timer(WHISPER_IDLE, self._idle)
+        self.timer.daemon = True
+        self.timer.start()
+
+    def warm(self):
+        with self.lock:
+            self._start()
+            self._touch()
+
+    def transcribe(self, wav, live=False):
+        """WAV bytes (16 kHz mono) -> text. live=True trades some accuracy for speed on short clips."""
+        # The final pass keeps timestamps on: without them whisper can skip words in clips over 30 s.
+        fields = {"response_format": "json", "no_timestamps": "true" if live else "false",
+                  "language": "auto", "audio_ctx": "0"}
+        if live:  # whisper hears 50 frames a second; use a window just longer than the clip
+            fields["audio_ctx"] = str(min(1500, max(512, int(len(wav) / 32000 * 50) + 128)))
+        cut = "chat-voice-boundary-7f3a91"
+        body = b"".join(f'--{cut}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+                        for k, v in fields.items())
+        body += (f'--{cut}\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\n'
+                 f'Content-Type: audio/wav\r\n\r\n').encode() + wav + f"\r\n--{cut}--\r\n".encode()
+        with self.lock:
+            self._start()
+            c = _UnixHTTP(self.sock, 300)
+            try:
+                c.request("POST", "/inference", body, {"Content-Type": f"multipart/form-data; boundary={cut}"})
+                d = json.loads(c.getresponse().read().decode("utf-8", "replace"))
+            except (OSError, http.client.HTTPException):
+                self._stop()  # start fresh next time
+                raise RuntimeError("the speech engine stopped unexpectedly")
+            finally:
+                c.close()
+                self._touch()
+        if "text" not in d:
+            raise RuntimeError(d.get("error") or "transcription failed")
+        return " ".join(re.sub(r"\[[A-Z_ ]+\]", " ", d["text"]).split())  # drops e.g. [BLANK_AUDIO]
+
+
+WHISPER = Whisper()
+
+
+# ---------------------------------------------------------------- wallpaper
+
+def _file_urls(obj, out):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            _file_urls(v, out)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            _file_urls(v, out)
+    elif isinstance(obj, str) and obj.startswith("file://"):
+        out.append(unquote(urlparse(obj).path))
+    elif isinstance(obj, bytes):
+        try:
+            _file_urls(plistlib.loads(obj), out)
+        except Exception:
+            pass
+
+
+def wallpaper_file():
+    """Best guess at the current desktop picture. Returns a path or None."""
+    env = os.environ.get("CHAT_WALLPAPER", "").strip()
+    if env and os.path.isfile(os.path.expanduser(env)):
+        return os.path.expanduser(env)
+    # macOS 14+: the wallpaper store
+    idx = f"{HOME}/Library/Application Support/com.apple.wallpaper/Store/Index.plist"
+    try:
+        with open(idx, "rb") as f:
+            found = []
+            _file_urls(plistlib.load(f), found)
+        for p in found:
+            if os.path.isfile(p) and p.lower().endswith(IMG_EXT):
+                return p
+    except Exception:
+        pass
+    # Older macOS / fallback: ask Finder-free System Events
+    try:
+        r = subprocess.run(["osascript", "-e", 'tell application "System Events" to get picture of current desktop'],
+                           capture_output=True, text=True, timeout=10)
+        p = r.stdout.strip()
+        if r.returncode == 0 and os.path.isfile(p) and p.lower().endswith(IMG_EXT):
+            return p
+    except Exception:
+        pass
+    # Last resort: the user's own wallpaper folder
+    for d in (f"{HOME}/Documents/Wallpaper", f"{HOME}/Pictures/Wallpaper"):
+        for p in sorted(glob.glob(os.path.join(d, "*"))):
+            if p.lower().endswith(IMG_EXT):
+                return p
+    return None
+
+
+_WP = {"t": 0, "v": (None, None)}
+
+
+def wallpaper():
+    """(path, mime) for the browser, cached for 30s; HEIC/TIFF converted to JPEG."""
+    if time.time() - _WP["t"] < 30:
+        return _WP["v"]
+    p = wallpaper_file()
+    v = (None, None)
+    if p:
+        if p.lower().endswith((".heic", ".heif", ".tif", ".tiff", ".bmp")):
+            v = to_jpeg(p, "wallpaper")
+        else:
+            v = (p, mimetypes.guess_type(p)[0] or ("image/avif" if p.lower().endswith(".avif") else "image/jpeg"))
+    _WP.update(t=time.time(), v=v)
+    return v
+
+
+# ---------------------------------------------------------------- web
+
+class Chat:
+    def __init__(self, cfg):
+        self.name = cfg["name"]
+        self.port = int(cfg["port"])
+        self.handle = (cfg.get("handle") or "").strip()
+        self.theme = re.sub(r"[^a-z0-9-]", "", (cfg.get("theme") or "").lower())
+        self.icon = re.sub(r"[^a-z0-9-]", "", (cfg.get("icon") or "").lower())
+        self.chat = None
+        self.error = None
+        self.lock = threading.Lock()   # held while sending
+        self.sent_mark = None          # newest message id just before our last send, until that send shows up
+        self.qlock = threading.Lock()  # guards queue
+        self.qpath = os.path.join(STATE_DIR, f"queue-{self.port}.json")
+        self.queue = []
+        try:
+            with open(self.qpath) as f:
+                self.queue = json.load(f)
+        except (OSError, ValueError):
+            pass
+        for q in self.queue:
+            if q.pop("sending", None):
+                q["error"] = "The server stopped while sending this. Check the chat before sending it again."
+
+    def deliver(self, fn, payload):
+        """Send now. Call with self.lock held."""
+        old = self.sent_mark
+        try:
+            self.sent_mark = newest_id()
+        except sqlite3.Error:
+            pass
+        try:
+            ok, err = fn(payload, self.chat[1], self.chat[2])
+        except (OSError, subprocess.SubprocessError) as e:
+            ok, err = False, str(e)
+        if not ok:
+            self.sent_mark = old
+        return ok, err
+
+    # -- queue: each message waits until the other side has replied, then goes out
+
+    def _save_queue(self):
+        os.makedirs(STATE_DIR, exist_ok=True)
+        tmp = self.qpath + ".tmp"
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+            json.dump(self.queue, f)
+        os.replace(tmp, self.qpath)
+
+    def queue_list(self):
+        with self.qlock:
+            return [dict(q) for q in self.queue]
+
+    def queue_add(self, text):
+        with self.qlock:
+            self.queue.append({"id": uuid.uuid4().hex, "text": text})
+            self._save_queue()
+
+    def queue_remove(self, qid):
+        with self.qlock:
+            for q in self.queue:
+                if q["id"] == qid and not q.get("sending"):
+                    self.queue.remove(q)
+                    self._save_queue()
+                    return True
+        return False
+
+    def queue_move(self, qid, to):
+        with self.qlock:
+            for q in self.queue:
+                if q["id"] == qid:
+                    self.queue.remove(q)
+                    self.queue.insert(max(0, to), q)
+                    self._save_queue()
+                    return True
+        return False
+
+    def queue_send(self, qid=None):
+        """Send one queued message (default: the first). Call with self.lock held, so nothing sends twice."""
+        with self.qlock:
+            q = next((q for q in self.queue if qid in (None, q["id"])), None)
+            if not q or (qid is None and q.get("error")):
+                return False, "That message has already been sent."
+            q.pop("error", None)
+            q["sending"] = True
+            self._save_queue()
+        ok, err = self.deliver(send_text, q["text"])
+        with self.qlock:
+            q.pop("sending", None)
+            if ok:
+                self.queue.remove(q)
+            else:
+                q["error"] = err or "Messages refused to send"
+            self._save_queue()
+        return ok, None if ok else q["error"]
+
+    def _replied(self):
+        """Id of their message if it is the latest one in the chat, else None."""
+        recent = messages(self.chat[0], limit=50)
+        if self.sent_mark is not None:
+            if not any(m["me"] and m["id"] > self.sent_mark for m in recent):
+                return None  # our last send is not in the database yet
+            self.sent_mark = None
+        return recent[-1]["id"] if recent and not recent[-1]["me"] else None
+
+    def run_queue(self):
+        seen, since = None, 0
+        while True:
+            time.sleep(1)
+            try:
+                with self.qlock:
+                    waiting = bool(self.queue) and not self.queue[0].get("error")
+                if not waiting or not (self.chat or self.load()):
+                    seen = None
+                    continue
+                with self.lock:
+                    now = self._replied()
+                    if now is None or now != seen:
+                        seen, since = now, time.monotonic()
+                        continue
+                    if time.monotonic() - since < QUEUE_QUIET:
+                        continue
+                    self.queue_send()
+                    seen = None
+            except Exception as e:  # keep the queue alive, e.g. when the database is briefly locked
+                print(f"{self.name}: queue: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+                time.sleep(5)
+
+    def load(self):
+        try:
+            self.chat = find_chats(self.name, self.handle)
+            self.error = None if self.chat else (
+                f'Couldn\'t find a conversation with "{self.name}". Check the contact or group name in '
+                f'chats.json, or set "handle" to its number or email.')
+        except sqlite3.Error:
+            self.chat = None
+            self.error = ("macOS blocked access to your Messages. Turn on Instinct Chat in System Settings > "
+                          "Privacy & Security > Full Disk Access. This page retries on its own.")
+        return self.chat
+
+
+def make_handler(ch):
+    origins = (f"http://127.0.0.1:{ch.port}", f"http://localhost:{ch.port}")
+    hosts = (f"127.0.0.1:{ch.port}", f"localhost:{ch.port}")
+
+    class H(BaseHTTPRequestHandler):
+        server_version = "InstinctChat"
+
+        def log_message(self, *a):
+            pass
+
+        def _json(self, obj, code=200):
+            b = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def _file(self, p, mime, cache="private, max-age=86400"):
+            size = os.path.getsize(p)
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", cache)
+            self.end_headers()
+            with open(p, "rb") as f:
+                while True:
+                    b = f.read(1 << 20)
+                    if not b:
+                        break
+                    self.wfile.write(b)
+
+        def _ready(self):
+            if not ch.chat:
+                ch.load()
+            return ch.chat
+
+        def do_GET(self):
+            if self.headers.get("Host", "") not in hosts:
+                return self._json({"error": "forbidden"}, 403)
+            u = urlparse(self.path)
+            if u.path == "/":
+                with open(os.path.join(HERE, "index.html"), "rb") as f:
+                    b = f.read()
+                if ch.theme:
+                    b = b.replace(b'<html lang="en">', f'<html lang="en" data-theme="{ch.theme}">'.encode(), 1)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Security-Policy",
+                                 "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                 "script-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                return self.wfile.write(b)
+            if u.path in ("/icon.svg", "/icon.png"):
+                p = os.path.join(HERE, "icons", ch.icon + u.path[5:])
+                if not ch.icon or not os.path.isfile(p):
+                    return self._json({"error": "not found"}, 404)
+                return self._file(p, "image/svg+xml" if p.endswith("svg") else "image/png", "no-cache")
+            if u.path == "/api/chat":
+                c = self._ready()
+                return self._json({"ok": bool(c), "title": c[3] if c else ch.name, "error": ch.error})
+            if u.path == "/api/messages":
+                if not self._ready():
+                    return self._json({"error": ch.error}, 503)
+                after = int((parse_qs(u.query).get("after") or ["0"])[0] or 0)
+                try:
+                    return self._json({"messages": messages(ch.chat[0], after),
+                                       "reactions": reactions(ch.chat[0])})
+                except sqlite3.Error as e:
+                    return self._json({"error": f"Messages database busy or blocked: {e}"}, 503)
+            if u.path == "/api/queue":
+                return self._json({"items": ch.queue_list(), "controls": True})
+            if u.path == "/att":
+                try:
+                    p, mime = attachment_path(int((parse_qs(u.query).get("id") or ["0"])[0]))
+                except (ValueError, sqlite3.Error):
+                    p = None
+                if not p:
+                    return self._json({"error": "not found"}, 404)
+                return self._file(p, mime)
+            if u.path == "/wallpaper":
+                p, mime = wallpaper()
+                if not p:
+                    return self._json({"error": "no wallpaper"}, 404)
+                return self._file(p, mime, "no-cache")
+            self._json({"error": "not found"}, 404)
+
+        def do_POST(self):
+            origin = self.headers.get("Origin")
+            if (self.headers.get("Host", "") not in hosts or self.headers.get("X-Instinct") != "1"
+                    or (origin and origin not in origins)):
+                return self._json({"error": "forbidden"}, 403)
+            u = urlparse(self.path)
+            path = u.path
+            if path == "/api/voice-warm":
+                try:
+                    WHISPER.warm()
+                except (RuntimeError, OSError) as e:
+                    return self._json({"ok": False, "error": str(e)}, 500)
+                return self._json({"ok": True})
+            if path == "/api/transcribe":
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0:
+                    return self._json({"error": "empty recording"}, 400)
+                if n > MAX_AUDIO:
+                    return self._json({"error": "recording too long"}, 413)
+                wav = self.rfile.read(n)
+                if len(wav) != n or wav[:4] != b"RIFF":
+                    return self._json({"error": "bad recording"}, 400)
+                try:
+                    text = WHISPER.transcribe(wav, live=u.query == "live=1")
+                except (RuntimeError, OSError, ValueError) as e:
+                    return self._json({"ok": False, "error": str(e)}, 500)
+                return self._json({"ok": True, "text": text})
+            if path in ("/api/queue", "/api/queue/remove", "/api/queue/move", "/api/queue/send"):
+                n = int(self.headers.get("Content-Length") or 0)
+                try:
+                    d = json.loads(self.rfile.read(min(n, 100_000)) or b"{}")
+                except ValueError:
+                    return self._json({"error": "bad request"}, 400)
+                if path == "/api/queue/move":
+                    to = d.get("to")
+                    if not isinstance(to, int) or not ch.queue_move(d.get("id"), to):
+                        return self._json({"ok": False, "error": "That message has already been sent."}, 409)
+                    return self._json({"ok": True})
+                if path == "/api/queue/send":
+                    if not d.get("id") or not self._ready():
+                        return self._json({"ok": False, "error": ch.error or "bad request"}, 400)
+                    with ch.lock:
+                        ok, err = ch.queue_send(d["id"])
+                    return self._json({"ok": ok, "error": err}, 200 if ok else 409)
+                if path == "/api/queue/remove":
+                    if not ch.queue_remove(d.get("id")):
+                        return self._json({"ok": False, "error": "That message has already been sent."}, 409)
+                    return self._json({"ok": True})
+                text = (d.get("text") or "").strip()
+                if not text:
+                    return self._json({"error": "empty"}, 400)
+                ch.queue_add(text)
+                return self._json({"ok": True})
+            if path not in ("/api/send", "/api/upload"):
+                return self._json({"error": "not found"}, 404)
+            if not self._ready():
+                return self._json({"error": ch.error}, 503)
+            n = int(self.headers.get("Content-Length") or 0)
+
+            if path == "/api/send":
+                try:
+                    text = (json.loads(self.rfile.read(min(n, 100_000)) or b"{}").get("text") or "").strip()
+                except json.JSONDecodeError:
+                    return self._json({"error": "bad request"}, 400)
+                if not text:
+                    return self._json({"error": "empty"}, 400)
+                with ch.lock:
+                    ok, err = ch.deliver(send_text, text)
+                return self._json({"ok": ok, "error": None if ok else (err or "Messages refused to send")},
+                                  200 if ok else 502)
+
+            # /api/upload: raw file body, name in X-Filename
+            if n <= 0:
+                return self._json({"error": "empty file"}, 400)
+            if n > MAX_UPLOAD:
+                return self._json({"error": "file too large (100 MB max)"}, 413)
+            name = safe_name(self.headers.get("X-Filename"))
+            if "." not in name:
+                ext = mimetypes.guess_extension((self.headers.get("Content-Type") or "").split(";")[0]) or ""
+                name += ext
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
+            dest = os.path.join(UPLOAD_DIR, f"{time.strftime('%Y%m%d-%H%M%S')}-{name}")
+            left = n
+            with open(dest, "wb") as f:
+                while left > 0:
+                    b = self.rfile.read(min(left, 1 << 20))
+                    if not b:
+                        break
+                    f.write(b)
+                    left -= len(b)
+            if left:
+                return self._json({"error": "upload interrupted"}, 400)
+            with ch.lock:
+                ok, err = ch.deliver(send_file, dest)
+            self._json({"ok": ok, "error": None if ok else (err or "Messages refused to send the file")},
+                       200 if ok else 502)
+
+    return H
+
+
+def load_config():
+    path = os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))
+    if os.environ.get("INSTINCT_NAME") or os.environ.get("INSTINCT_PORT"):
+        return [{"name": os.environ.get("INSTINCT_NAME", "Instinct"),
+                 "port": int(os.environ.get("INSTINCT_PORT", "8765")),
+                 "handle": os.environ.get("INSTINCT_HANDLE", "")}]
+    with open(path) as f:
+        return json.load(f)["chats"]
+
+
+def main():
+    servers = []
+    for cfg in load_config():
+        ch = Chat(cfg)
+        ch.load()
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", ch.port), make_handler(ch))
+        except OSError as e:
+            print(f"{ch.name}: port {ch.port} unavailable ({e}); skipping")
+            continue
+        servers.append(srv)
+        threading.Thread(target=ch.run_queue, daemon=True).start()
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        print(f"{ch.name} running at http://127.0.0.1:{ch.port}" + (f"  (note: {ch.error})" if ch.error else ""))
+    if not servers:
+        print("No chat servers started.")
+        return 1
+    sys.stdout.flush()
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

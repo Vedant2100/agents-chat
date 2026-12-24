@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your turn</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #18181b;outline-offset:2px}
+a{color:inherit}a:hover{color:#00696e}
+.a:hover{background:#ececef}.p:hover{background:#34343a}
+@media (max-width:820px){.lane{grid-template-columns:1fr!important}.ln{display:none!important}}</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #ffffff; color: #18181b; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5; padding: 40px clamp(20px, 4vw, 56px); display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 32px">
+<div><h1 style="margin: 0; font-size: 40px; line-height: 1.15; letter-spacing: -0.025em; font-weight: 600">{{title}}</h1><div style="color: #5c5c64; margin-top: 6px; font-size: 16px">{{sub}}</div></div>
+<sc-if value="{{some}}" hint-placeholder-val="{{ false }}"><button type="button" class="a" onClick="{{reset}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: transparent; font-weight: 500">Start over</button></sc-if>
+</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="border-top: 1px solid #e2e2e6; padding: 22px 0">
+<div class="lane" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px) minmax(0, 1fr); gap: 12px 0; align-items: center">
+<div style="display: flex; align-items: center; min-width: 0">
+<div style="flex: 0 1 270px; min-width: 0; padding-right: 16px"><div style="font-weight: 600">{{r.task}}</div><div style="color: #5c5c64">{{r.did}}</div></div>
+<div class="ln" style="flex: 1; min-width: 20px; height: 4px; border-radius: 2px 0 0 2px; background: {{r.color}}"></div>
+</div>
+<button type="button" onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="min-height: 64px; padding: 10px 22px; border-radius: 32px; border: 2px solid {{r.color}}; background: {{r.fill}}; color: {{r.ink}}; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 14px"><span style="font-weight: 600">{{r.step}}</span><span style="font-size: 14px; white-space: nowrap">{{r.time}}</span></button>
+<div style="display: flex; align-items: center; min-width: 0">
+<div class="ln" style="flex: 1; min-width: 20px; height: 0; border-top: 4px {{r.after}} {{r.color}}"></div>
+<div style="flex: 0 1 270px; min-width: 0; padding-left: 16px"><div style="font-weight: {{r.nw}}">{{r.then}}</div><div style="color: #5c5c64">{{r.agent}}</div></div>
+</div>
+</div>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}">
+<div style="margin: 20px auto 6px; max-width: 760px; background: #f4f4f6; border-radius: 20px; padding: 24px; display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: center">
+<div style="flex: 999 1 340px; min-width: 0"><div style="font-weight: 600; font-size: 17px">{{r.ask}}</div><div style="color: #46464d; margin-top: 6px">{{r.context}}</div></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="p" onClick="{{r.finish}}" style="min-height: 48px; border-radius: 24px; border: 0; background: #18181b; color: #fff; font-weight: 500; padding: 0 20px">Done, hand it back</button>
+<button type="button" class="a" onClick="{{r.drop}}" style="min-height: 44px; border-radius: 22px; border: 0; background: transparent; padding: 0 20px">{{r.dropLabel}}</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+state = { open: 0, done: {} };
+data = [
+{ agent: 'Instinct', task: 'Northwind application', did: 'Filled in all 14 fields', step: 'Pass the site check', min: 1, ask: 'Tick the "I am human" box, then press Submit.', context: 'The form is still open where Instinct left it, with every answer filled in. Nothing has been sent. Instinct checked your inbox and found no earlier application.', then: 'Instinct saves the confirmation' },
+{ agent: 'Pally', task: 'Phone bill', did: 'Found a $12 overcharge', step: 'Sign in', min: 1, ask: 'Sign in to your phone account.', context: 'Pally never sees the password. Once you are in, it opens the November bill and drafts the dispute for you to read.', then: 'Pally drafts the dispute' },
+{ agent: 'Pally', task: 'Storage unit', did: 'Booked a van for Saturday', step: 'Sign the move-out form', min: 2, ask: 'Read one page and sign it.', context: 'It says the unit will be empty by January 5 and your $50 deposit comes back within 30 days.', then: 'Pally cancels the renewal' },
+{ agent: 'Instinct', task: 'Reference from Dana', did: 'Drafted the message', step: 'Send it yourself', min: 2, ask: 'Send Dana the note from your own account.', context: 'You asked for messages to people you know to come from you. The draft is ready to copy and change.', then: 'Instinct watches for the reply' }];
+renderVals() {
+const s = this.state, left = this.data.filter((_, i) => !s.done[i]), mins = left.reduce((a, d) => a + d.min, 0), words = ['No', 'One', 'Two', 'Three', 'Four'];
+const nextOpen = (done) => { const k = this.data.findIndex((_, i) => !done[i]); return k < 0 ? null : k; };
+const mark = (i, v) => { const done = { ...s.done, [i]: v }; this.setState({ done, open: nextOpen(done) }); };
+return {
+title: left.length ? words[left.length] + (left.length === 1 ? ' step needs you' : ' steps need you') : 'Nothing needs you',
+sub: left.length ? 'About ' + mins + (mins === 1 ? ' minute' : ' minutes') + ' in total. They carry on as soon as you finish each one.' : 'Pally and Instinct have everything they were waiting for.',
+some: Object.keys(s.done).length > 0, reset: () => this.setState({ done: {}, open: 0 }),
+rows: this.data.map((d, i) => { const st = s.done[i], c = d.agent === 'Pally' ? '#00777d' : '#8c0a37'; return { ...d, color: c, open: s.open === i && !st, toggle: () => { if (!st) this.setState({ open: s.open === i ? null : i }); }, fill: st === 'done' ? c : '#ffffff', ink: st === 'done' ? '#ffffff' : '#18181b', step: st === 'later' ? 'Put off until tomorrow' : d.step, time: st === 'done' ? 'Done' : st === 'later' ? '' : d.min + ' min', after: st === 'done' ? 'solid' : 'dotted', nw: st === 'done' ? 600 : 400, agent: st === 'done' ? 'Happening now' : 'Once you are done', finish: () => mark(i, 'done'), drop: () => mark(i, 'later'), dropLabel: 'Tomorrow' }; })
+};
+}
+}
+</script>
+</body>
+</html>

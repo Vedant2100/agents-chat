@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing orders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #18181b;outline-offset:2px}
+a{color:inherit}a:hover{color:#8c0a37}
+.p:hover{background:#34343a}.a:hover{background:#ececef}
+input[type=range]{accent-color:#18181b}</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #ffffff; color: #18181b; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.5; padding: 40px clamp(20px, 5vw, 72px); display: flex; flex-direction: column; gap: 36px">
+<div style="color: #5c5c64; max-width: 640px">You've answered eight questions about travel. Instinct thinks there's a rule in there.</div>
+<h1 style="margin: 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.18; letter-spacing: -0.025em; font-weight: 600; max-width: 960px; text-wrap: balance">Skip any job that needs more than <span style="color: #8c0a37; font-variant-numeric: tabular-nums">{{pct}}</span> travel, without asking me.</h1>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<label style="display: flex; flex-direction: column; gap: 14px"><span style="font-weight: 600">Drag the line until it matches how you decide</span>
+<input type="range" min="0" max="60" step="5" value="{{limit}}" onChange="{{move}}" onInput="{{move}}" style="width: 100%; height: 28px; margin: 0"></label>
+<div role="img" aria-label="{{chartLabel}}" style="position: relative; height: 200px; margin: 0 8px">
+<div style="position: absolute; top: 0; bottom: 28px; left: {{linePos}}; right: 0; background: #f7ecf0"></div>
+<div style="position: absolute; top: 0; bottom: 28px; left: {{linePos}}; width: 2px; margin-left: -1px; background: #8c0a37"></div>
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="8">
+<div style="position: absolute; left: {{j.x}}; top: {{j.y}}; transform: translate({{j.shift}}, 0); display: flex; flex-direction: {{j.dir}}; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{j.color}}; background: {{j.fill}}"></span><span style="font-weight: {{j.weight}}; color: {{j.color}}">{{j.name}}</span></div>
+</sc-for>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid #a9a9b1; display: flex; justify-content: space-between; color: #5c5c64; font-size: 14px; padding-top: 4px"><span>No travel</span><span>60%</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 14px; color: #46464d"><span style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid #18181b"></span>You said yes</span><span style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #18181b"></span>You said no</span><span style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 14px; background: #f7ecf0; border-left: 2px solid #8c0a37; box-sizing: border-box"></span>Skipped by the rule</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-start; border-top: 1px solid #e2e2e6; padding-top: 28px">
+<div style="flex: 1 1 380px; min-width: 0"><div style="font-weight: 600; font-size: 20px">{{verdict}}</div><div style="color: #46464d; margin-top: 6px">{{detail}}</div></div>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{unsent}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" class="p" onClick="{{propose}}" style="min-height: 48px; padding: 0 24px; border-radius: 24px; border: 0; background: #18181b; color: #fff; font-weight: 500">Make it a rule</button><button type="button" class="a" onClick="{{decline}}" style="min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid #a9a9b1; background: transparent; font-weight: 500">Keep asking me</button></div></sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}"><div><div style="font-weight: 600">{{sentTitle}}</div><div style="margin-top: 8px; color: #46464d">{{sentBody}}</div><button type="button" class="a" onClick="{{undo}}" style="min-height: 44px; margin: 8px 0 0 -16px; padding: 0 16px; border-radius: 22px; border: 0; background: transparent; font-weight: 500">Undo</button></div></sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+state = { limit: 40, sent: null };
+data = [['Harbor', 0, 1], ['Quill', 10, 1], ['Tern', 15, 1], ['Meridian', 25, 1], ['Oakline', 30, 0], ['Lumen', 40, 0], ['Fathom', 50, 0], ['Brightside', 55, 0]];
+renderVals() {
+const s = this.state, L = s.limit, miss = this.data.filter(([, t, yes]) => (t > L) === !!yes);
+const lost = miss.filter((d) => d[2]).map((d) => d[0]), still = miss.filter((d) => !d[2]).map((d) => d[0]);
+const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+const set = (v) => this.setState({ sent: v });
+return {
+limit: L, pct: L + '%', linePos: ((L + 1) / 61) * 100 + '%', move: (e) => this.setState({ limit: Number(e.target.value), sent: null }),
+jobs: this.data.map(([name, t, yes], i) => { const m = (t > L) === !!yes, c = m ? '#a3341a' : '#18181b', r = t > 35; return { name, x: (t / 60) * 100 + '%', y: 14 + (i % 4) * 38 + 'px', dir: r ? 'row-reverse' : 'row', shift: r ? 'calc(-100% + 7px)' : t ? '-7px' : '0px', color: c, fill: yes ? '#ffffff' : c, weight: m ? 600 : 400 }; }),
+chartLabel: 'Eight past jobs by travel. The rule skips those above ' + L + '%. It matches ' + (8 - miss.length) + ' of your 8 answers.',
+verdict: miss.length ? 'It matches ' + (8 - miss.length) + ' of your 8 answers' : 'It matches all 8 of your answers',
+detail: lost.length ? 'It would have skipped ' + list(lost) + ', which you said yes to.' : still.length ? list(still) + ' would still come to you, though you said no.' : 'It would have saved you four questions and lost you nothing you wanted.',
+unsent: !s.sent, sent: !!s.sent, propose: () => set('yes'), decline: () => set('no'), undo: () => set(null),
+sentTitle: s.sent === 'no' ? 'Instinct will keep asking' : 'Pull request opened on AGENTS.md',
+sentBody: s.sent === 'no' ? 'It will only suggest this again if your answers change.' : 'It adds one line: "Skip jobs that need more than ' + L + '% travel. List them in the weekly summary." It takes effect when you merge it, and you can revert it like any other change.'
+};
+}
+}
+</script>
+</body>
+</html>

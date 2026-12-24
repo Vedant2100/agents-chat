@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three questions a day</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #18181b;outline-offset:2px}
+a{color:inherit}a:hover{color:#8c0a37}
+.a:hover{background:#ececef}.p:hover{background:#34343a}</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #f6f6f7; color: #18181b; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.5; padding: 32px clamp(20px, 5vw, 72px); display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center">
+<div style="font-weight: 600">Today's questions</div>
+<div style="display: flex; gap: 8px" role="img" aria-label="{{progress}}">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="3"><span style="width: 40px; height: 4px; border-radius: 2px; background: {{d.color}}"></span></sc-for>
+</div>
+</div>
+<sc-if value="{{asking}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 40px 88px; align-items: center; align-content: center; padding: 40px 0">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: center; gap: 10px; color: #5c5c64"><span style="width: 12px; height: 12px; border-radius: 50%; background: {{q.color}}"></span><span><strong style="color: {{q.color}}; font-weight: 600">{{q.agent}}</strong> is asking about issue {{q.num}}</span></div>
+<h1 style="margin: 0; font-size: clamp(30px, 3.7vw, 48px); line-height: 1.14; letter-spacing: -0.025em; font-weight: 600; text-wrap: balance">{{q.text}}</h1>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{q.answers}}" as="a" hint-placeholder-count="2"><button type="button" class="{{a.cls}}" onClick="{{a.pick}}" style="min-height: 52px; padding: 0 26px; border-radius: 26px; border: 1px solid {{a.border}}; background: {{a.bg}}; color: {{a.ink}}; font-weight: 500">{{a.label}}</button></sc-for>
+</div>
+<form onSubmit="{{submit}}" style="display: flex; gap: 8px; max-width: 520px">
+<input aria-label="Answer in your own words" placeholder="Or answer in your own words" value="{{draft}}" onChange="{{type}}" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 0; border-bottom: 1px solid #a9a9b1; background: transparent; padding: 0">
+<button type="submit" class="a" style="min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: transparent; font-weight: 500">Send</button>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{answered}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px; max-width: 600px">
+<div style="background: #fff; border-radius: 16px; padding: 20px 24px">
+<div style="color: #5c5c64; font-size: 14px">Posted to issue {{q.num}}</div>
+<div style="margin-top: 4px">{{comment}}</div>
+</div>
+<div style="display: flex; gap: 12px">
+<button type="button" class="p" onClick="{{next}}" style="min-height: 48px; padding: 0 24px; border-radius: 24px; border: 0; background: #18181b; color: #fff; font-weight: 500">{{nextLabel}}</button>
+<button type="button" class="a" onClick="{{undo}}" style="min-height: 48px; padding: 0 20px; border-radius: 24px; border: 0; background: transparent; font-weight: 500">Undo</button>
+</div>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div>
+<div style="font-weight: 600; margin-bottom: 8px">What they already checked</div>
+<div style="display: flex; flex-direction: column; gap: 8px; color: #46464d">
+<sc-for list="{{q.facts}}" as="f" hint-placeholder-count="3"><div>{{f.t}}</div></sc-for>
+</div>
+</div>
+<div>
+<div style="font-weight: 600; margin-bottom: 8px">If you don't answer</div>
+<div style="color: #46464d">{{q.quiet}}</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 40px 0; max-width: 680px">
+<h1 style="margin: 0; font-size: clamp(30px, 3.7vw, 48px); line-height: 1.14; letter-spacing: -0.025em; font-weight: 600">That's everything they need from you today.</h1>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{log}}" as="l" hint-placeholder-count="3"><div style="display: flex; gap: 14px"><span style="color: #5c5c64; min-width: 36px">{{l.num}}</span><span>{{l.answer}}</span></div></sc-for>
+</div>
+<div><button type="button" class="a" onClick="{{restart}}" style="min-height: 48px; padding: 0 20px; margin-left: -20px; border-radius: 24px; border: 0; background: transparent; font-weight: 500">Go through them again</button></div>
+</div>
+</sc-if>
+<div style="border-top: 1px solid #dadade; padding-top: 18px">
+<button type="button" onClick="{{toggle}}" aria-expanded="{{showHeld}}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #46464d; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #a9a9b1">{{heldLabel}}</button>
+<sc-if value="{{showHeld}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 40px; padding: 12px 0 4px">
+<sc-for list="{{held}}" as="h" hint-placeholder-count="4"><div><div>{{h.t}}</div><div style="color: #5c5c64; font-size: 14px">{{h.why}}</div></div></sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+state = { i: 0, picked: null, draft: '', log: [], held: false };
+data = [
+{ agent: 'Instinct', color: '#8c0a37', num: '#41', text: 'Would you work on site in New York, five days a week, for Northwind?', facts: ['The role fits: agent planning and evaluation.', 'They ask for two years of experience.', 'No closing date is listed.'], quiet: 'Instinct leaves this alone and asks once more next Friday. Nothing is sent.', answers: [['Yes, go ahead', 'Yes. On-site in New York is fine. Prepare the application and show me before sending.'], ['No', 'No. Five days on site is too much. Close this.'], ['Only if hybrid', 'Only if hybrid. Ask them about it, and show me the wording first.']] },
+{ agent: 'Pally', color: '#00696e', num: '#38', text: 'Keep the storage unit for $84 a month, or empty it by January 5?', facts: ['It renews by itself on January 6.', 'You last opened it in August.', 'A van for the day costs about $60.'], quiet: 'It renews for one month. Pally asks again before the next renewal.', answers: [['Empty it', 'Empty it. Find a van for a weekend before January 5.'], ['Keep it', 'Keep it for now. Ask me again in March.']] },
+{ agent: 'Instinct', color: '#8c0a37', num: '#47', text: 'Is 40% travel a dealbreaker for the Lumen role?', facts: ['The posting states 40% as a requirement.', 'You turned down two similar roles this month.', 'Applications close on January 10.'], quiet: 'Instinct lets it close on January 10.', answers: [['Yes, skip it', 'Skip it. 40% travel is too much.'], ['No, apply', 'Travel is fine. Prepare the application and show me before sending.']] }
+];
+renderVals() {
+const s = this.state, q = this.data[s.i], done = s.i >= this.data.length;
+const answer = (t) => { if (t) this.setState({ picked: t, draft: '' }); };
+return {
+asking: !done, finished: done, open: s.picked === null, answered: s.picked !== null, comment: s.picked, draft: s.draft, log: s.log,
+q: done ? {} : { ...q, facts: q.facts.map((t) => ({ t })), answers: q.answers.map(([label, t], k) => ({ label, pick: () => answer(t), cls: k ? 'a' : 'p', bg: k ? 'transparent' : '#18181b', ink: k ? '#18181b' : '#ffffff', border: k ? '#a9a9b1' : '#18181b' })) },
+dots: this.data.map((_, k) => ({ color: k < s.i || (k === s.i && s.picked !== null) ? '#18181b' : '#cfcfd4' })),
+progress: Math.min(s.i + (s.picked !== null ? 1 : 0), 3) + ' of 3 answered',
+type: (e) => this.setState({ draft: e.target.value }),
+submit: (e) => { e.preventDefault(); answer(s.draft.trim()); },
+undo: () => this.setState({ picked: null }),
+next: () => this.setState({ i: s.i + 1, picked: null, log: [...s.log, { num: q.num, answer: s.picked }] }),
+nextLabel: s.i === 2 ? 'Finish' : 'Next question',
+restart: () => this.setState({ i: 0, picked: null, log: [] }),
+toggle: () => this.setState({ held: !s.held }), showHeld: s.held,
+heldLabel: s.held ? 'Hide what they settled themselves' : 'See the 4 things they settled without asking',
+held: [
+{ t: 'Pally moved the dentist to Tuesday', why: 'Your calendar was free, and it can be undone' },
+{ t: 'Instinct dropped a role that needs a PhD', why: 'You have said no to this three times' },
+{ t: 'Pally split the grocery bill', why: 'Same split as last month' },
+{ t: 'Instinct merged two issues about one role', why: 'Same job posting' }]
+};
+}
+}
+</script>
+</body>
+</html>

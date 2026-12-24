@@ -1,0 +1,6 @@
+{
+  "chats": [
+    {"name": "Instinct", "port": 8765, "handle": "", "theme": "scarlet", "icon": "instinct"},
+    {"name": "Pally",    "port": 8766, "handle": "", "theme": "turquoise", "icon": "pally"}
+  ]
+}

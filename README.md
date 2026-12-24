@@ -1,0 +1,40 @@
+# agents-chat
+
+Clean local web pages for single iMessage conversations. One stdlib-only Python process
+serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
+
+| Chat     | URL                     |
+|----------|-------------------------|
+| Instinct | http://127.0.0.1:8765   |
+| Pally    | http://127.0.0.1:8766   |
+
+- Reads `~/Library/Messages/chat.db` read-only; sends through Messages via AppleScript.
+- **Attachments:** `+` button, paste (⌘V), or drag-and-drop. Files are saved to
+  `~/Pictures/Chat Uploads/` (Messages only reliably sends from there) and sent to the chat.
+- **Voice:** the mic button (or holding Space) records and shows live text, transcribed on this Mac with whisper.cpp, in
+  the message box to review before sending. Needs `brew install whisper-cpp` and
+  `ggml-large-v3-turbo-q5_0.bin` in `~/Library/Application Support/InstinctChat/models/`
+  (override with `WHISPER_MODEL`). Recordings are deleted after transcription.
+- **Queue:** while your message is the latest (for up to 30 minutes), Enter holds a text until the other side has replied and gone quiet
+  for 8 seconds. ⌘Enter or Send now skips the wait; drag to reorder. Queued texts go out one per reply, even with the page closed, and survive restarts
+  (`~/Library/Application Support/InstinctChat/queue-<port>.json`).
+- **Reply to a highlight:** select part of their message, then type, talk or click Reply. The selected
+  text is sent above your reply so the agent knows what you mean.
+- **Reactions:** tapbacks and emoji reactions show on the message they belong to (view only).
+- **Background:** the star field from vedant2100.github.io, built into `index.html`, with light and dark versions.
+  (`/wallpaper` still serves the Mac desktop picture, but the page no longer uses it.)
+
+## Ideas
+[`ideas/`](ideas/) has five clickable mocks for a single place to run both agents and their GitHub issues.
+
+## Add a chat
+Add an entry to `chats.json` with the Messages group name or contact name and a free port.
+If the name is ambiguous, set `"handle"` to the phone number or email.
+`"theme"` is `scarlet` or `turquoise` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`).
+
+## Running
+`Instinct Chat.app` (in `~/Documents/Instinct Chat`) launches `instinct_server.py` there, which is (see `extras/instinct_server_shim.py`)
+now a shim that runs this repo's `server.py` — the app keeps its Full Disk Access.
+Alternatively double-click `Start Chats.command` (Terminal then needs Full Disk Access).
+
+Logs: `~/Library/Logs/InstinctChat.log`. Dry run (no sends): `INSTINCT_DRYRUN=1`.

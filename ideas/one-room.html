@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One room</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #f1f1f3;outline-offset:2px}
+a{color:inherit}a:hover{color:#ffffff}
+.b:hover{background:#2a2a2e}input::placeholder{color:#a0a0a8}</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #151515; color: #f1f1f3; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45; display: flex; flex-wrap: wrap">
+<div style="flex: 999 1 560px; min-width: 0; height: 100vh; min-height: 560px; display: flex; flex-direction: column">
+<div style="padding: 24px clamp(16px, 4vw, 48px) 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px">
+<h1 style="margin: 0; font-size: 17px; font-weight: 600">{{heading}}</h1>
+<sc-if value="{{focused}}" hint-placeholder-val="{{ false }}"><button type="button" class="b" onClick="{{clear}}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #3a3a40; background: transparent">Show everything</button></sc-if>
+</div>
+<div ref="{{feed}}" style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px clamp(16px, 4vw, 48px) 20px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{messages}}" as="m" hint-placeholder-count="6">
+<div class="m" style="display: flex; flex-direction: column; align-items: {{m.side}}; gap: 5px; opacity: {{m.fade}}; transition: opacity .15s">
+<sc-if value="{{m.name}}" hint-placeholder-val="{{ true }}"><div style="font-size: 13px; color: {{m.nameColor}}; padding: 0 14px">{{m.name}}</div></sc-if>
+<div style="display: flex; flex-direction: {{m.dir}}; align-items: center; gap: 8px; max-width: min(620px, 100%)">
+<div style="background: {{m.bg}}; border-radius: 20px; padding: 9px 14px; overflow-wrap: anywhere">{{m.text}}</div>
+<sc-if value="{{m.canMake}}" hint-placeholder-val="{{ false }}"><button type="button" class="b" onClick="{{m.make}}" style="flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #3a3a40; background: transparent; font-size: 13px">Make it an issue</button></sc-if>
+</div>
+<sc-if value="{{m.tag}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{m.focus}}" style="min-height: 28px; padding: 0 14px; border: 0; background: transparent; color: #a9a9b1; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #55555c">{{m.tag}}</button></sc-if>
+</div>
+</sc-for>
+</div>
+<form onSubmit="{{send}}" style="padding: 8px clamp(16px, 4vw, 48px) 28px; display: flex; gap: 8px">
+<input aria-label="Message Pally and Instinct" placeholder="{{hint}}" value="{{draft}}" onChange="{{type}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 22px; border: 1px solid #3a3a40; background: #212124">
+<button type="submit" aria-label="Send" style="width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: #f1f1f3; color: #151515; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 6v5.5a3 3 0 0 1-3 3H5M9 10.5l-4 4 4 4"></path></svg></button>
+</form>
+</div>
+<div style="flex: 1 1 340px; min-width: 0; box-sizing: border-box; background: #1c1c1e; padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 20px">
+<div><h2 style="margin: 0; font-size: 17px; font-weight: 600">What GitHub remembers</h2><div style="color: #a9a9b1; margin-top: 4px">Pick an issue to see where it came from.</div></div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{issues}}" as="i" hint-placeholder-count="3">
+<div style="border-top: 1px solid #323237; padding: 14px 0; display: flex; flex-direction: column; gap: 8px">
+<button type="button" onClick="{{i.focus}}" aria-pressed="{{i.on}}" style="min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; font-weight: {{i.weight}}">{{i.title}} <span style="color: #a9a9b1; font-weight: 400">{{i.num}}</span></button>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{i.color}}"></span>{{i.owner}}</span>
+<button type="button" class="b" onClick="{{i.hand}}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #3a3a40; background: transparent; font-size: 14px">{{i.handLabel}}</button>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+state = { draft: '', focus: null, next: 53,
+issues: [{ n: 52, title: 'Ride from the airport on January 10', owner: 'Pally' }, { n: 41, title: 'Northwind application', owner: 'Instinct' }],
+msgs: [
+{ who: 'You', text: 'I land at 6pm on the 10th. Need a ride home, one big suitcase.', n: 52 },
+{ who: 'Pally', text: 'On it. Two carpools fit. The 7pm one has room for the suitcase.', n: 52 },
+{ who: 'Instinct', text: 'That clashes with the Northwind call at 7:30. I can ask them for the 11th.', n: 41 },
+{ who: 'Pally', text: "Then I'll hold the 7pm seat until you hear back.", n: 52 },
+{ who: 'You', text: 'Yes, ask for the 11th. And I still need to return the monitor.' }] };
+box = null;
+feed = (el) => { this.box = el; };
+componentDidUpdate(p, prev) { if (this.box && prev.msgs !== this.state.msgs) this.box.scrollTop = this.box.scrollHeight; }
+renderVals() {
+const s = this.state, C = { Pally: '#00777d', Instinct: '#8c0a37', You: '#3a3a40' }, N = { Pally: '#5cc3c7', Instinct: '#ef8fae' };
+const other = (o) => (o === 'Pally' ? 'Instinct' : 'Pally');
+const focus = (n) => this.setState({ focus: s.focus === n ? null : n });
+const cur = s.issues.find((i) => i.n === s.focus);
+const make = (k) => {
+const m = s.msgs[k], n = s.next, monitor = m.text.includes('monitor');
+const title = monitor ? 'Return the monitor' : m.text.length > 46 ? m.text.slice(0, 44).trim() + '…' : m.text;
+const msgs = s.msgs.map((x, j) => (j === k ? { ...x, n } : x));
+this.setState({ next: n + 1, issues: [{ n, title, owner: 'Pally' }, ...s.issues], msgs: [...msgs, { who: 'Pally', text: 'Got it, I have this one. I will check with you before I book anything.', n }] });
+};
+return {
+feed: this.feed, heading: cur ? cur.title : 'You, Pally and Instinct', focused: !!cur, clear: () => this.setState({ focus: null }),
+messages: s.msgs.map((m, k) => ({ text: m.text, name: m.who === 'You' ? '' : m.who, nameColor: N[m.who] || '#a9a9b1', bg: m.who === 'You' ? '#3a3a40' : C[m.who], side: m.who === 'You' ? 'flex-end' : 'flex-start', dir: m.who === 'You' ? 'row-reverse' : 'row', fade: cur && m.n !== s.focus ? 0.25 : 1, tag: m.n ? 'Issue #' + m.n : '', focus: () => focus(m.n), canMake: !m.n, make: () => make(k) })),
+issues: s.issues.map((i) => ({ title: i.title, num: '#' + i.n, owner: i.owner, color: C[i.owner], on: s.focus === i.n, weight: s.focus === i.n ? 600 : 500, focus: () => focus(i.n), handLabel: 'Hand to ' + other(i.owner),
+hand: () => this.setState({ issues: s.issues.map((x) => (x.n === i.n ? { ...x, owner: other(i.owner) } : x)), msgs: [...s.msgs, { who: other(i.owner), text: 'I have this one now. ' + i.owner + ' passed me the notes.', n: i.n }] }) })),
+draft: s.draft, type: (e) => this.setState({ draft: e.target.value }), hint: cur ? 'Reply about this issue' : 'Message both',
+send: (e) => { e.preventDefault(); const t = s.draft.trim(); if (t) this.setState({ draft: '', msgs: [...s.msgs, { who: 'You', text: t, n: s.focus || undefined }] }); }
+};
+}
+}
+</script>
+</body>
+</html>
