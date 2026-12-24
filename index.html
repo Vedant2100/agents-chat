@@ -169,12 +169,18 @@ function render(m){
 }
 list.addEventListener('click',e=>{if(e.target.tagName==='IMG'){$('zoom').querySelector('img').src=e.target.src;$('zoom').classList.add('on')}});
 $('zoom').addEventListener('click',()=>$('zoom').classList.remove('on'));
-async function poll(){
+/* one check at a time: two at once would both fetch, and draw, the same new message */
+let polling=null,again=false;
+function poll(){
+  if(polling){again=true;return polling}
+  return polling=(async()=>{do{again=false;await check()}while(again)})().finally(()=>{polling=null});
+}
+async function check(){
   try{
     const r=await fetch('/api/messages?after='+last,{cache:'no-store'});const j=await r.json();
     if(j.error){showErr(j.error);return}
     const near=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<120;
-    for(const m of j.messages){render(m);last=Math.max(last,m.id);lastMsg=m}
+    for(const m of j.messages){if(bubbles.has(m.id))continue;render(m);last=Math.max(last,m.id);lastMsg=m}
     const moved=drawReactions(j.reactions||{});showMode();
     if(moved&&near||j.messages.some(m=>m.me))scroll.scrollTop=scroll.scrollHeight;
     statusEl.textContent='';drawQueue();
