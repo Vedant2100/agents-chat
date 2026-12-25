@@ -7,6 +7,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 |----------|-------------------------|
 | Instinct | http://127.0.0.1:8765   |
 | Pally    | http://127.0.0.1:8766   |
+| Poke     | http://127.0.0.1:8767   |
 
 - Reads `~/Library/Messages/chat.db` read-only; sends through Messages via AppleScript.
 - **Attachments:** `+` button, paste (⌘V), or drag-and-drop. Files are saved to
@@ -30,7 +31,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 ## Add a chat
 Add an entry to `chats.json` with the Messages group name or contact name and a free port.
 If the name is ambiguous, set `"handle"` to the phone number or email.
-`"theme"` is `scarlet` or `turquoise` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`).
+`"theme"` is `scarlet`, `turquoise` or `indigo` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`).
 
 ## Running
 `Instinct Chat.app` (in `~/Documents/Instinct Chat`) launches `instinct_server.py` there, which is (see `extras/instinct_server_shim.py`)
