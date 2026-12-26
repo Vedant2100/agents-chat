@@ -140,7 +140,3 @@ is what lets the sidebar and the tab share one list order.
 
 ## Ideas
 [`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.
-
-## On Vedant's Mac
-`Instinct Chat.app` (in `~/Documents/Instinct Chat`) starts the chats instead of Terminal: its `instinct_server.py` is a small file
-that runs this repo's `server.py` (see `extras/instinct_server_shim.py`), so the app keeps its Full Disk Access.

@@ -304,7 +304,7 @@ $('new').onsubmit=async e=>{
     const {group:g,error}=await r.json();if(!g)throw new Error(error);
     if(!tabs.has(g.id)){add(g);hub.bar.push(g.id);layout()}
     hideCards();hub.show(g.id);
-  }catch(err){check();tip(err instanceof TypeError?"Can't connect. Reopen Instinct Chat.":err.message)}
+  }catch(err){check();tip(err instanceof TypeError?"Can't connect. Start the chats again.":err.message)}
 };
 $('add').onclick=()=>{if($('new').hidden)newGroup();card('new')};
 function face(m){
@@ -341,7 +341,7 @@ addEventListener('keydown',e=>{
 async function start(){
   let list;
   try{list=(await (await fetch('api/chats',{cache:'no-store'})).json()).chats}
-  catch(e){$('err').textContent="Can't connect. Reopen Instinct Chat.";return setTimeout(start,3000)}
+  catch(e){$('err').textContent="Can't connect. Start the chats again.";return setTimeout(start,3000)}
   $('err').textContent='';hub.ids=list.filter(c=>!c.members).map(c=>c.id);
   $('add').hidden=!list.some(c=>'can' in c);  // the server was not restarted since groups were added
   list.forEach(add);
