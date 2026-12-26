@@ -682,7 +682,7 @@ class Chat:
         except sqlite3.Error:
             self.chat = None
             self.error = ("macOS blocked access to your Messages. In System Settings > Privacy & Security > "
-                          "Full Disk Access, turn on the app that runs the chats (Terminal, or Instinct Chat), then reopen it.")
+                          "Full Disk Access, turn on the app that runs the chats (usually Terminal), then reopen it.")
         return self.chat
 
 

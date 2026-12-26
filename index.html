@@ -229,7 +229,7 @@ async function check(){
     const moved=drawReactions(j.reactions||{});rx=j.reactions||{};
     if(moved&&near||j.messages.some(m=>m.me))scroll.scrollTop=scroll.scrollHeight;
     statusEl.textContent='';drawQueue();tellHub();
-  }catch(e){statusEl.textContent="Can't connect. Reopen Instinct Chat."}
+  }catch(e){statusEl.textContent="Can't connect. Start the chats again."}
 }
 function showErr(msg){list.innerHTML='';const n=document.createElement('div');n.className='note';n.textContent=msg;list.appendChild(n);statusEl.textContent=group?'':'Needs attention'}
 async function init(){
@@ -237,7 +237,7 @@ async function init(){
     $('title').textContent=j.title;document.title=j.title;if(!$('dot').firstElementChild)$('dot').textContent=(j.title||'?')[0].toUpperCase();
     if(!j.ok){showErr(j.error);setTimeout(init,group?2000:5000);return}
     list.querySelector('.note')?.remove();await poll();scroll.scrollTop=scroll.scrollHeight;setInterval(poll,2000);focusBox();
-  }catch(e){statusEl.textContent="Can't connect. Reopen Instinct Chat.";setTimeout(init,5000)}
+  }catch(e){statusEl.textContent="Can't connect. Start the chats again.";setTimeout(init,5000)}
 }
 
 /* attachments: picker, paste, drag-drop */

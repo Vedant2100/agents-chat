@@ -93,7 +93,8 @@ If the name is ambiguous, set `"handle"` to the phone number or email.
 `unified.html` (port set by `"unified"` in `chats.json`) shows one agent at a time, each in its own copy of `index.html`.
 
 - **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
-- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** switch chats while the box is empty.
+- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** switch chats while the box is empty. In the sidebar they go on to the sites and
+  notes; press **Enter** to type in one.
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
 
@@ -119,8 +120,11 @@ the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 **Ask an agent:** highlight text on any page, right-click and choose **Ask an agent**. The text and the page's address go into the message box of
 the agent on screen, for you to add to and send. The extension sees only what you highlighted.
 
+**Notes:** the last item in the list. Type, paste or drop images, and press **+** for another note. They save as you type and stay in this
+browser. Reloading or updating the extension keeps them; **removing the extension deletes them**.
+
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
-first page. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
+first page. The reload button at the bottom of the list reloads the page that is open. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
 click the site's icon again.
 
 Those sites tell browsers not to show them inside another page. The extension lifts that for the sidebar only, by removing two of their
@@ -137,7 +141,3 @@ is what lets the sidebar and the tab share one list order.
 
 ## Ideas
 [`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.
-
-## On Vedant's Mac
-`Instinct Chat.app` (in `~/Documents/Instinct Chat`) starts the chats instead of Terminal: its `instinct_server.py` is a small file
-that runs this repo's `server.py` (see `extras/instinct_server_shim.py`), so the app keeps its Full Disk Access.

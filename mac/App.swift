@@ -64,7 +64,7 @@ class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
-        w.loadHTMLString("<meta name=color-scheme content='light dark'><p style='font:15px system-ui;text-align:center;margin-top:30vh'>Waiting for the chat server. If this stays, open Instinct Chat.</p>", baseURL: nil)
+        w.loadHTMLString("<meta name=color-scheme content='light dark'><p style='font:15px system-ui;text-align:center;margin-top:30vh'>Waiting for the chat server. If this stays, start the chats again.</p>", baseURL: nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.reload() }
     }
 
