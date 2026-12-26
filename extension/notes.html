@@ -5,6 +5,13 @@
 <link rel="stylesheet" href="page.css">
 <body class="notes">
 <div id="notes"></div>
+<div id="bar" hidden>
+<button type="button" class="quiet" id="undo">Undo delete</button>
+<button type="button" class="quiet" id="prev" title="Previous note" aria-label="Previous note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 7l-5 5 5 5"/></svg></button>
+<span id="at"></span>
+<button type="button" class="quiet" id="next" title="Next note" aria-label="Next note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg></button>
+<button type="button" class="quiet" id="delete" title="Delete note" aria-label="Delete note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+</div>
 <script src="notes.js"></script>
 </body>
 </html>

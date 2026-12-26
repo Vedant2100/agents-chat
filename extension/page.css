@@ -24,24 +24,26 @@ section button{height:32px;padding:0 14px}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .site{left:var(--left);width:calc(100% - var(--left))}
 #down{display:grid;place-content:center;justify-items:center;gap:14px;height:100%}
-/* notes: one card each, like the message box */
-.quiet{display:grid;place-items:center;width:40px;padding:0;background:none;color:var(--muted);font-weight:500}
-.quiet:hover{background:var(--hover);color:var(--ink)}
+/* notes: one fills the page; moving between them is in the corner */
+.quiet{display:grid;place-items:center;width:32px;height:32px;padding:0;background:none;color:var(--muted);font-weight:500}
+.quiet:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.quiet:disabled{opacity:.35;cursor:default}
 .quiet svg{width:18px;height:18px}
-.notes{padding:14px;overflow-y:auto;scrollbar-width:thin}
-#notes{display:grid;gap:8px;margin-bottom:8px}
-article{position:relative;border:1px solid var(--line);border-radius:24px;background:var(--panel);box-shadow:var(--shadow)}
-article:focus-within{border-color:color-mix(in srgb,var(--muted) 50%,transparent)}
-textarea{display:block;width:100%;min-height:48px;padding:13px 48px 13px 16px;border:0;outline:0;background:none;color:inherit;font:inherit;resize:none;overflow:hidden}
+.notes{overflow-y:auto;scrollbar-width:thin}
+html:has(>.notes){scroll-padding-bottom:68px}  /* the line being typed stays above the corner */
+#notes{height:100%}
+article{display:none;min-height:100%;padding:18px 16px 68px;cursor:text}
+article.on{display:block}
+textarea{display:block;width:100%;min-height:22px;padding:0;border:0;outline:0;background:none;color:inherit;font:inherit;resize:none;overflow:hidden;field-sizing:content}
 textarea::placeholder{color:var(--muted);opacity:1}
-article>.quiet{position:absolute;top:8px;right:8px;width:32px;height:32px;opacity:0}
-article:is(:hover,:focus-within)>.quiet,figure:is(:hover,:focus-within) .quiet{opacity:1}
-.pics{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .pics:empty{display:none}
 figure{position:relative;margin:0}
-figure img{display:block;max-width:100%;max-height:200px;border-radius:12px}
-figure .quiet{position:absolute;top:4px;right:4px;width:32px;height:32px;background:var(--panel);color:var(--ink);opacity:0}
+figure img{display:block;max-width:100%;border-radius:12px}
+figure .quiet{position:absolute;top:4px;right:4px;background:var(--panel);color:var(--ink);opacity:0}
+figure:is(:hover,:focus-within) .quiet{opacity:1}
 a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:12px}
-.gone{display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 5px 0 17px;color:var(--muted)}
-.gone .quiet{width:auto;padding:0 14px;color:var(--ink)}
-#err{margin:0 0 8px;padding:0 16px;color:var(--bad)}
+#bar{position:fixed;right:14px;bottom:14px;display:flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:var(--shadow)}
+#at{padding:0 4px;color:var(--muted);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+#undo{width:auto;padding:0 12px;color:var(--ink)}
+#err{padding:14px 16px 0;color:var(--bad)}
