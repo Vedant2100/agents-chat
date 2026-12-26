@@ -14,7 +14,7 @@ addEventListener('message',e=>{
     const f=opened[id]=document.createElement('iframe');
     f.className='site';f.title=id;f.allow='microphone; clipboard-write; fullscreen';document.body.append(f);
     ready.finally(()=>f.src=SITES[id]);
-  }else if(again&&opened[id]&&id!=='notes')opened[id].src=SITES[id];  // its icon pressed again goes back to its first page
+  }else if(again&&opened[id])id==='notes'?opened.notes.contentWindow.postMessage({home:true},location.origin):opened[id].src=SITES[id];  // its icon pressed again goes back to its first page
   for(const k in opened)opened[k].hidden=k!==id;
   if(focus)(opened[id]||chats).focus();
 });

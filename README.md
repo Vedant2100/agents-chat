@@ -124,7 +124,8 @@ the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 the agent on screen, for you to add to and send. The extension sees only what you highlighted.
 
 **Notes:** an item in the list. Each note fills the page: type, and paste or drop images. While notes are open, **+** in the list adds
-another, and the arrows in the corner move between them. They save as you type and stay in this
+another. Swipe sideways or press **←** and **→** to turn pages; while you edit, the keys turn the page only at the start or end of the text.
+With two or more notes, the first page lists their titles (each note's first line): **Esc**, or the Notes icon again, goes back there. They save as you type and stay in this
 browser. Reloading or updating the extension keeps them; **removing the extension deletes them**.
 
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
