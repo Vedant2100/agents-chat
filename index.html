@@ -14,7 +14,8 @@
 /* One standard for every surface, the same here and in unified.html. Check changes against it by measuring, not by eye.
    Surfaces: --panel, a --line outline and --shadow. No blur, and nothing shows through.
    Text: 15/22 for anything you read or press, 12/16 for notes beside it. Weights 400, 500 and 600.
-   Sizes: the list and the message box are 50px thick with 40px buttons; every other row is 40px with 32px buttons. Icons are 18px, stroke 2.
+   Sizes: the list and the message box are 50px thick with 40px buttons; smaller buttons are 32px and other rows 40px.
+   One message box: nothing else at the bottom looks like it. What belongs to a message goes inside it, and what is said goes in the chat. Icons are 18px, stroke 2.
    Corners: --r (panels), --r-row (rows, bubbles), --r-in (things inside them), and round buttons.
    Color: only the agent's own, on their page. Quiet buttons get --hover under the pointer; the chosen one is filled with --line. */
 :root{--r:24px;--r-row:20px;--r-in:12px;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.1)}
@@ -65,7 +66,8 @@ header small:empty{display:none}
 .from img{width:18px;height:18px;border-radius:50%}
 .from:not(:has(img)){margin-left:14px}
 main{flex:1;overflow-y:auto;padding:18px 14px;-webkit-mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent)}
-.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:3px}
+.thread{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:3px}
+.wrap{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:3px}
 .day{align-self:center;color:var(--muted);font-weight:500;margin:14px 0 6px}
 .row{display:flex;flex-direction:column;max-width:78%}
 .row.me{align-self:flex-end;align-items:flex-end}
@@ -89,8 +91,10 @@ main{flex:1;overflow-y:auto;padding:18px 14px;-webkit-mask-image:linear-gradient
 .meta.bad{color:var(--bad)}
 .note{max-width:560px;margin:40px auto;padding:16px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
 footer{padding:6px 14px 14px}
-form{max-width:720px;margin:0 auto;display:flex;gap:2px;align-items:flex-end;padding:4px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
-textarea{flex:1;resize:none;height:40px;max-height:160px;padding:8px 8px;line-height:22px;border:0;background:none;color:var(--ink);font:inherit;outline:none}
+/* the message box: one surface. What you are replying to, files, and status lines go inside it, above the text */
+#box{max-width:720px;margin:0 auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
+form{display:flex;gap:2px;align-items:flex-end;padding:4px}
+textarea{flex:1;resize:none;height:40px;max-height:160px;padding:9px 8px;line-height:22px;border:0;background:none;color:var(--ink);font:inherit;outline:none}
 textarea::placeholder{color:var(--muted);opacity:1}
 button:focus-visible,.b a:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
 button{border:0;padding:0;border-radius:50%;width:40px;height:40px;background:var(--me);color:var(--meink);font:inherit;cursor:pointer;flex:none}
@@ -100,38 +104,39 @@ button:disabled{opacity:.4;cursor:default}
 #clip svg,#mic svg{width:18px;height:18px;display:block;margin:auto}
 #mic.rec,#mic.rec:hover{background:var(--me);color:var(--meink)}
 #mic.work{opacity:.5}
-#queue{max-width:720px;margin:0 auto 8px;display:flex;flex-direction:column;gap:8px;max-height:30vh;overflow-y:auto}
+/* queued messages: my bubbles, dashed until they go out */
 #queue:empty{display:none}
-.q{display:flex;align-items:center;gap:8px;min-height:40px;padding-right:4px;border-radius:var(--r-row);background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
-.q.err{border-color:var(--bad)}
-.q div{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;padding-left:2px}
-.q p{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.q small{flex:none;color:var(--muted)}
-.q.err div{display:block;padding-block:7px}.q.err small{color:var(--bad)}
-.q button,.bar button,.chip button{width:32px;height:32px;margin-left:-6px;background:none;color:var(--muted)}
-.q button:hover,.bar button:hover,.chip button:hover{background:var(--hover);color:var(--ink)}
-.q button svg,.bar button svg,.chip button svg{width:18px;height:18px;display:block;margin:auto}
-.q .grip{width:40px;margin:0 0 0 4px;cursor:grab}.q.drag{opacity:.5}
-@media (max-width:520px){.q:not(.err) small{display:none}}
-.bar{max-width:720px;min-height:40px;margin:0 auto 8px;display:flex;align-items:center;padding-right:4px;border-radius:var(--r-row);background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+.q{align-self:flex-end;display:grid;grid-template-columns:auto minmax(0,auto);align-items:center;justify-content:end;column-gap:4px;max-width:100%}
+.q .b{max-width:560px;border:1px dashed var(--edge);background:var(--bg);cursor:grab}
+.q .b:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+.q.err .b{border-color:var(--bad)}.q .meta{grid-column:1/-1;text-align:right}
+.q.sending{opacity:.5}.q.drag{opacity:.4}
+.acts{display:flex;opacity:0;transition:opacity .12s}
+.q:hover .acts,.q:focus-within .acts,.q.err .acts{opacity:1}
+@media (hover:none){.acts{opacity:1}}
+.acts button,.bar button,.chip button{width:32px;height:32px;background:none;color:var(--muted)}
+.acts button:hover,.bar button:hover,.chip button:hover{background:var(--hover);color:var(--ink)}
+.acts svg,.bar button svg,.chip button svg{width:18px;height:18px;display:block;margin:auto}
+#when{align-self:flex-end}#when[hidden]{display:none}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 15px 0;color:var(--muted);font-size:12px;line-height:16px;font-weight:500}
 .bar[hidden],#replyTo[hidden]{display:none}
-.bar>svg,.bar>i{flex:none;width:18px;height:18px;margin:0 21px 0 15px;color:var(--muted)}
-.bar>i{display:grid;place-items:center}.bar>i::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--muted)}
-.bar.rec>i::before{background:var(--edge);animation:pulse 1.4s ease-in-out infinite}
+.bar>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.bar.rec>i{background:var(--bad);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.bar.rec>i::before{animation:none}}
-.bar div{flex:1;min-width:0;padding:8px 12px 8px 0}.bar p{margin:0;overflow-wrap:anywhere}
-.bar small{flex:none;display:block;color:var(--muted)}.bar>small{margin-right:12px}
-.bar.bad{border-color:var(--bad)}.bar.bad p{color:var(--bad)}.bar.bad>i::before{background:var(--bad)}
-#quote p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.bar.rec>i{animation:none}}
+.bar div{flex:1;min-width:0}.bar p{margin:0;overflow-wrap:anywhere}
+.bar.bad{padding:4px 8px 0 15px;color:var(--bad)}
+#quote{margin:4px 4px 0;padding:8px 4px 8px 12px;border-radius:var(--r-row);background:var(--hover);font-weight:400}
+#quote small{display:block;color:var(--muted)}
+#quote p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);font-size:15px;line-height:22px}
 #replyTo{position:fixed;z-index:8;width:auto;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-row);background:var(--panel);color:var(--ink);font-weight:500;box-shadow:var(--shadow)}
-#tray{max-width:720px;margin:0 auto 8px;display:none;gap:8px;flex-wrap:wrap}
+#tray{display:none;gap:4px;flex-wrap:wrap;padding:4px 4px 0}
 #tray.on{display:flex}
-.chip{display:flex;align-items:center;min-height:40px;max-width:260px;padding:3px 4px 3px 8px;border-radius:var(--r-row);background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+.chip{display:flex;align-items:center;min-height:40px;max-width:260px;padding:4px;border-radius:var(--r-row);background:var(--hover)}
 .chip img,.chip .ic{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}
 .chip .ic{display:grid;place-items:center;color:var(--muted)}.chip .ic svg{width:18px;height:18px}
-.chip span{min-width:0;margin:0 12px 0 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip.up{opacity:.55}.chip.err{border-color:var(--bad)}
+.chip span{min-width:0;margin:0 8px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.up{opacity:.55}.chip.err{color:var(--bad)}
 #drop{position:fixed;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);z-index:9}
 #drop span{padding:13px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
 #drop.on{display:grid}
@@ -141,21 +146,20 @@ button:disabled{opacity:.4;cursor:default}
 </head>
 <body>
 <header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div><button type="button" class="ghost" id="gone" aria-label="Remove this group from the list" title="Remove from this list. The group stays in Messages."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div></div></header>
-<main id="scroll"><div class="wrap" id="list"></div></main>
-<footer>
+<main id="scroll"><div class="thread"><div class="wrap" id="list"></div><div class="wrap" id="queue" aria-label="Queued messages"></div><div class="wrap"><p class="meta" id="when" hidden></p></div></div></main>
+<footer><div id="box">
 <div id="tray"></div>
-<div id="queue" aria-label="Queued messages"></div>
-<div id="quote" class="bar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-4 4 4 4M5 11h9a5 5 0 0 1 5 5v1"/></svg><div><small>Replying to</small><p></p></div><button type="button" aria-label="Remove quoted text" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
-<div id="to" class="bar" role="status" hidden><i></i><div><p></p></div></div>
+<div id="quote" class="bar" hidden><div><small>Replying to</small><p></p></div><button type="button" aria-label="Remove quoted text" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+<div id="to" class="bar" role="status" hidden><div><p></p></div></div>
 <div id="voice" class="bar" role="status" hidden><i></i><div><p></p></div><small></small></div>
-<div id="notice" class="bar bad" role="alert" hidden><i></i><div><p></p></div><button type="button" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+<div id="notice" class="bar bad" role="alert" hidden><div><p></p></div><button type="button" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
 <form id="f">
 <input type="file" id="pick" multiple hidden>
 <button type="button" class="ghost" id="clip" aria-label="Attach files" title="Attach (or paste / drop)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
 <textarea id="t" rows="1" placeholder="Message" autocomplete="off"></textarea>
 <button type="button" class="ghost" id="mic" aria-label="Record voice" title="Record voice (or hold Space)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 </form>
-</footer>
+</div></footer>
 <button type="button" id="replyTo" hidden>Reply to this</button>
 <div id="drop"><span>Drop to attach</span></div>
 <div id="zoom"><img alt=""></div>
@@ -218,6 +222,7 @@ function render(m){
   const meta=document.createElement('div');meta.className='meta'+(m.failed?' bad':'');
   meta.textContent=m.failed?'Not delivered':time(m.t);
   const st=m.failed||!m.me?'':m.read?'Read':m.delivered?'Delivered':'';
+  if(m.me&&!m.failed)list.querySelectorAll('.me .meta span').forEach(e=>e.remove());  // only my latest message says Delivered or Read
   if(st){const e=document.createElement('span');e.textContent=' '+st;meta.appendChild(e)}
   row.appendChild(meta);list.appendChild(row);
 }
@@ -309,7 +314,7 @@ $('f').addEventListener('submit',async e=>{
   busy=false;focusBox();
 });
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(hub&&!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle'){if(!e.repeat&&!hub.next())say('No one else is waiting on you');return}sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
-t.addEventListener('input',()=>{t.style.height='';t.style.height=Math.min(t.scrollHeight+2,160)+'px';showTo()});
+t.addEventListener('input',()=>{t.style.height='';t.style.height=Math.min(t.scrollHeight,160)+'px';showTo()});
 
 /* reply to a highlighted part of their message: the agent gets the quoted text with the reply */
 const quoteEl=$('quote'),replyTo=$('replyTo');
@@ -372,29 +377,30 @@ let queueSeen='',dragged=null;
 const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Instinct':'1'},body:JSON.stringify(d)});
   const j=await r.json();if(!j.ok)throw new Error(j.error)};
 async function drawQueue(){
-  let items,controls;
-  try{const r=await fetch('api/queue',{cache:'no-store'});if(!r.ok)return;const j=await r.json();items=j.items;controls=!!j.controls}catch(e){return}
+  let items;
+  try{const r=await fetch('api/queue',{cache:'no-store'});if(!r.ok)return;const j=await r.json();items=j.items}catch(e){return}
   queueLive=items.length>0&&!items[0].error;showMode();
   const key=JSON.stringify(items);if(dragged||key===queueSeen)return;queueSeen=key;
-  queueEl.innerHTML='';
+  const stay=pinned||items.length>queueEl.children.length;queueEl.innerHTML='';
   items.forEach((q,i)=>{
-    const e=document.createElement('div');e.className='q'+(q.error?' err':'');
-    const note=q.error?'Not sent: '+q.error:q.sending?'Sending…':i?'#'+(i+1):'After they reply';
-    e.innerHTML=`<button type="button" class="grip" aria-label="Reorder: drag, or press the up and down arrows" title="Drag to reorder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9.5h10M7 14.5h10"/></svg></button><div><p title="${esc(q.text)}">${esc(q.text)}</p><small>${esc(note)}</small></div><button type="button" aria-label="Send now" title="Send now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 6v5.5a3 3 0 0 1-3 3H5M9 10.5l-4 4 4 4"/></svg></button><button type="button" aria-label="Edit" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l.8-3.8L16 5l3 3L8.8 18.2z"/></svg></button><button type="button" aria-label="Remove from queue" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`;
-    const [grip,now,edit,del]=e.querySelectorAll('button');for(const b of [grip,now,edit,del])b.disabled=!!q.sending;
+    const e=document.createElement('div');e.className='q'+(q.error?' err':'')+(q.sending?' sending':'');
+    e.innerHTML=`<div class="acts"><button type="button" aria-label="Send now" title="Send now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 6v5.5a3 3 0 0 1-3 3H5M9 10.5l-4 4 4 4"/></svg></button><button type="button" aria-label="Edit" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l.8-3.8L16 5l3 3L8.8 18.2z"/></svg></button><button type="button" aria-label="Remove from queue" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div><div class="b" tabindex="0" title="Drag to reorder">${linkify(q.text)}</div>`+(q.error?`<div class="meta bad">Not sent: ${esc(q.error)}</div>`:'');
+    const [now,edit,del]=e.querySelectorAll('button'),b=e.querySelector('.b');for(const x of [now,edit,del])x.disabled=!!q.sending;
+    if(items.length>1)b.setAttribute('aria-description','Press the up and down arrows to reorder');else b.removeAttribute('title');
     const act=async(u,d)=>{let ok=true;try{await post(u,{id:q.id,...d})}catch(err){ok=false;notice(err.message||'Server not running')}await drawQueue();return ok};
-    grip.hidden=now.hidden=!controls;  // an older server is still running
-    now.onclick=async()=>{for(const b of [grip,now,edit,del])b.disabled=true;if(await act('api/queue/send'))lastMsg={me:true,t:Date.now()};showMode();setTimeout(poll,600)};
+    now.onclick=async()=>{for(const x of [now,edit,del])x.disabled=true;if(await act('api/queue/send'))lastMsg={me:true,t:Date.now()};showMode();setTimeout(poll,600)};
     edit.onclick=async()=>{if(recState==='idle'&&await act('api/queue/remove')){t.value=(t.value.trim()?t.value.trimEnd()+'\n':'')+q.text;t.dispatchEvent(new Event('input'));t.focus()}};
     del.onclick=()=>act('api/queue/remove');
-    grip.onkeydown=async k=>{const to=i+(k.key==='ArrowUp'?-1:k.key==='ArrowDown'?1:0);if(to===i||to<0||to>=items.length)return;
-      k.preventDefault();await act('api/queue/move',{to});queueEl.children[to]?.querySelector('.grip').focus()};
-    e.draggable=controls&&!q.sending;
+    b.onkeydown=async k=>{const to=i+(k.key==='ArrowUp'?-1:k.key==='ArrowDown'?1:0);if(to===i||to<0||to>=items.length)return;
+      k.preventDefault();await act('api/queue/move',{to});queueEl.children[to]?.querySelector('.b').focus()};
+    e.draggable=items.length>1&&!q.sending;
     e.ondragstart=d=>{dragged=e;d.dataTransfer.effectAllowed='move';d.dataTransfer.setData('text/plain','');e.classList.add('drag')};
     e.ondragover=d=>{if(!dragged||dragged===e)return;d.preventDefault();const b=e.getBoundingClientRect();d.clientY<b.top+b.height/2?e.before(dragged):e.after(dragged)};
     e.ondragend=async()=>{const to=[...queueEl.children].indexOf(e);dragged=null;e.classList.remove('drag');queueSeen='';if(to!==i)await act('api/queue/move',{to});else drawQueue()};
     queueEl.appendChild(e);
   });
+  $('when').hidden=!queueLive;$('when').textContent=items.length>1?'One goes out after each reply':'Goes out after they reply';
+  if(stay)scroll.scrollTop=scroll.scrollHeight;
 }
 async function queueText(){
   const text=t.value.trim();if(!text||busy||recState!=='idle')return;
