@@ -88,7 +88,8 @@ main{flex:1;overflow-y:auto;padding:18px 14px;-webkit-mask-image:linear-gradient
 .meta.bad{color:var(--bad)}
 .note{max-width:560px;margin:40px auto;padding:16px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
 footer{padding:6px 14px 14px}
-/* the message box: one surface. What you are replying to, files, and status lines go inside it, above the text */
+/* the message box: at most three rows. What goes with the message (files, a quote) is one row of chips, then one line of status, then the text.
+   Never a colored stripe down one side of anything. */
 #box{max-width:720px;margin:0 auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
 form{display:flex;gap:2px;align-items:flex-end;padding:4px}
 textarea{flex:1;resize:none;height:40px;max-height:160px;padding:9px 8px;line-height:22px;border:0;background:none;color:var(--ink);font:inherit;outline:none}
@@ -111,27 +112,21 @@ button:disabled{opacity:.4;cursor:default}
 .q .x{opacity:0;transition:opacity .12s}
 .q:hover .x,.q:focus-within .x{opacity:1}
 @media (hover:none){.q .x{opacity:1}}
-.q .x,.bar button,.chip button{width:32px;height:32px;background:none;color:var(--muted)}
-.q .x:hover,.bar button:hover,.chip button:hover{background:var(--hover);color:var(--ink)}
-.q .x svg,.bar button svg,.chip button svg{width:18px;height:18px;display:block;margin:auto}
+.q .x,.chip button{width:32px;height:32px;background:none;color:var(--muted)}
+.q .x:hover,.chip button:hover{background:var(--hover);color:var(--ink)}
+.q .x svg,.chip button svg{width:18px;height:18px;display:block;margin:auto}
 .q .meta button{width:auto;height:auto;border-radius:0;background:none;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:2px}
-.bar{display:flex;align-items:center;gap:8px;padding:10px 15px 0;color:var(--muted);font-size:12px;line-height:16px;font-weight:500}
-.bar[hidden],#replyTo[hidden]{display:none}
-.bar>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.bar.rec>i{background:var(--bad);animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.bar.rec>i{animation:none}}
-.bar div{flex:1;min-width:0}.bar p{margin:0;overflow-wrap:anywhere}
-.bar.bad{padding:4px 8px 0 15px;color:var(--bad)}
-#quote{padding:8px 8px 0 15px;font-weight:400}
-#quote div{padding-left:10px;border-left:2px solid var(--edge)}
-#quote p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:22px}
+/* one line at a time, lined up with the text: recording, then a problem, then who it goes to */
+.bar{margin:0;padding:8px 54px 0;color:var(--muted);font-size:12px;line-height:16px;font-weight:500;overflow-wrap:anywhere}
+.bar.bad{color:var(--bad)}
+.bar[hidden],.chip[hidden],#replyTo[hidden],#voice:not([hidden])~.bar,#notice:not([hidden])~.bar{display:none}
 #replyTo{position:fixed;z-index:8;width:auto;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-row);background:var(--panel);color:var(--ink);font-weight:500;box-shadow:var(--shadow)}
-#tray{display:none;gap:4px;flex-wrap:wrap;padding:4px 4px 0}
-#tray.on{display:flex}
+#tray{display:flex;gap:4px;flex-wrap:wrap;padding:4px 4px 0}
+#tray:not(:has(.chip:not([hidden]))){display:none}
 .chip{display:flex;align-items:center;min-height:40px;max-width:260px;padding:4px;border-radius:var(--r-row);background:var(--hover)}
 .chip img{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}
 .chip span{min-width:0;margin:0 8px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{flex:none}#quote{max-width:100%}
 .chip.up{opacity:.55}.chip.err{color:var(--bad)}
 #drop{position:fixed;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);z-index:9}
 #drop span{padding:13px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
@@ -144,11 +139,10 @@ button:disabled{opacity:.4;cursor:default}
 <header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div></div></div></header>
 <main id="scroll"><div class="thread"><div class="wrap" id="list"></div><div class="wrap" id="queue" aria-label="Queued messages"></div></div></main>
 <footer><div id="box">
-<div id="tray"></div>
-<div id="quote" class="bar" hidden><div><p></p></div><button type="button" aria-label="Remove quoted text" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
-<div id="to" class="bar" role="status" hidden><div><p></p></div></div>
-<div id="voice" class="bar" role="status" hidden><i></i><div><p></p></div></div>
-<div id="notice" class="bar bad" role="alert" hidden><div><p></p></div><button type="button" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+<div id="tray"><div class="chip" id="quote" hidden><span></span><button type="button" class="x" aria-label="Remove quote" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div></div>
+<p class="bar" id="voice" role="status" hidden></p>
+<p class="bar bad" id="notice" role="alert" hidden></p>
+<p class="bar" id="to" role="status" hidden></p>
 <form id="f">
 <input type="file" id="pick" multiple hidden>
 <button type="button" class="ghost" id="clip" aria-label="Attach files" title="Attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
@@ -173,8 +167,7 @@ if(!hub)document.documentElement.removeAttribute('data-hub');
 const group='group' in document.documentElement.dataset;  // a real iMessage group: @names are for the people in it, and nothing waits for a reply
 const focusBox=()=>{if(!hub||hub.active===myId)t.focus()};
 /* problems show in the page, in the same style as everything else */
-function notice(msg=''){$('notice').hidden=!msg;$('notice').querySelector('p').textContent=msg}
-$('notice').querySelector('button').onclick=()=>{notice();t.focus()};
+function notice(msg=''){$('notice').hidden=!msg;$('notice').textContent=msg}
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const linkify=s=>esc(s).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const day=ms=>new Date(ms).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
@@ -258,14 +251,13 @@ function addFiles(files){
   drawTray();focusBox();
 }
 function drawTray(){
-  tray.innerHTML='';
+  tray.querySelectorAll('.chip:not(#quote)').forEach(c=>c.remove());
   pending.forEach((p,i)=>{
     const c=document.createElement('div');c.className='chip'+(p.state?' '+p.state:'');
     c.innerHTML=(p.url?`<img src="${p.url}" alt="">`:'')+`<span>${esc(p.file.name||'pasted image')}</span><button type="button" class="x" aria-label="Remove" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`;
     c.querySelector('.x').onclick=()=>{if(p.url)URL.revokeObjectURL(p.url);pending.splice(i,1);drawTray()};
-    tray.appendChild(c);
+    $('quote').before(c);
   });
-  tray.classList.toggle('on',pending.length>0);
 }
 $('clip').onclick=()=>pick.click();
 pick.onchange=()=>{addFiles(pick.files);pick.value=''};
@@ -307,12 +299,13 @@ $('f').addEventListener('submit',async e=>{
   busy=false;focusBox();
 });
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(hub&&!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle'){if(!e.repeat&&!hub.next())say('No one else is waiting on you');return}sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
-t.addEventListener('input',()=>{t.style.height='';t.style.height=Math.min(t.scrollHeight,160)+'px';showTo()});
+t.addEventListener('input',e=>{if(e.isTrusted)notice();  // typing puts a problem away
+  t.style.height='';t.style.height=Math.min(t.scrollHeight,160)+'px';showTo()});
 
 /* reply to a highlighted part of their message: the agent gets the quoted text with the reply */
 const quoteEl=$('quote'),replyTo=$('replyTo');
 let quote='';
-function setQuote(q){quote=q;quoteEl.hidden=!q;quoteEl.querySelector('p').textContent=q;showTo()}
+function setQuote(q){quote=q;quoteEl.hidden=!q;quoteEl.querySelector('span').textContent=q&&`“${q}”`;quoteEl.title=q;showTo()}
 const withQuote=text=>quote?`Replying to this part of your message:\n“${quote}”\n\n${text}`:text;
 function highlighted(){  // the selected text inside their bubbles only, without times or my own messages
   const s=getSelection();if(!s.rangeCount||s.isCollapsed)return '';
@@ -413,13 +406,13 @@ function parseTo(v){
   }
   return ids.length?{ids:[...new Set(ids)],text:rest.trim()}:null;
 }
-function say(msg){$('to').hidden=!msg;$('to').querySelector('p').textContent=msg;clearTimeout(sayTimer);if(msg)sayTimer=setTimeout(showTo,2500)}
+function say(msg){$('to').hidden=!msg;$('to').textContent=msg;clearTimeout(sayTimer);if(msg)sayTimer=setTimeout(showTo,2500)}
 function showTo(){
   if(!hub||group)return;
   clearTimeout(sayTimer);to=parseTo(t.value);
   const hint=/^\s*@\S*$/.test(t.value)&&!to,others=hub.ids.filter(i=>i!==myId).map(i=>'@'+i);
   $('to').hidden=!to&&!hint;
-  $('to').querySelector('p').textContent=to?'To '+names(to.ids):hint?others.join(', ')+' or @all, then your message':'';
+  $('to').textContent=to?'To '+names(to.ids):hint?others.join(', ')+' or @all':'';
   const f=document.querySelector('footer');
   if(to)f.dataset.theme=to.ids.length>1?'many':hub.theme(to.ids[0]);else delete f.dataset.theme;
 }
@@ -475,10 +468,10 @@ if(hub){
 /* voice: record, transcribe locally, put the text in the box to review before sending */
 const mic=$('mic'),voice=$('voice'),MAX_REC=600;
 let rec=null,recState='idle',recTimer=0;
-function sayVoice(msg){voice.hidden=!msg;voice.querySelector('p').textContent=msg}
+function sayVoice(msg){voice.hidden=!msg;voice.textContent=msg}
 function setVoice(state,msg='',bad=false){
   if(bad){notice(msg);msg=''}else if(state==='ask')notice();
-  recState=state;sayVoice(msg);voice.classList.toggle('rec',state==='rec');
+  recState=state;sayVoice(msg);
   mic.classList.toggle('rec',state==='rec');mic.classList.toggle('work',state==='work');
   t.readOnly=state==='rec'||state==='work';  // don't send or edit half-finished text
   mic.disabled=state==='work'||state==='ask';
