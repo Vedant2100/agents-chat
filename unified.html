@@ -66,7 +66,7 @@ nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:v
 #foot svg,#open svg{width:18px;height:18px;display:block;margin:auto}
 #foot [aria-expanded=true]{background:var(--line);color:var(--ink)}
 #open{position:absolute;z-index:2;top:14px;left:14px;width:50px;height:50px}
-body:not(.closed) #open{display:none}
+body:not(.closed) #open,body:not(.site) #again,#web:has([data-site=notes][aria-current])~#foot #again{display:none}
 /* in the browser's sidebar, a hidden list leaves a strip beside an open site to bring it back: nothing on the site is covered */
 .side.closed.site #open{top:0;bottom:0;left:0;width:14px;height:auto;border:0;border-radius:0;background:none;box-shadow:none}
 .side.closed.site #open:hover{background:var(--hover)}
@@ -120,7 +120,7 @@ kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--li
 <a href="#notes" data-site="notes" title="Notes"><span class="ic"><svg class="face" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="background:#5e5e64" aria-hidden="true"><path d="M9 9.5h10M9 14h10M9 18.5h6"/></svg></span><b>Notes</b></a>
 </nav>
 <nav id="dock" aria-label="Set aside"></nav>
-<div id="foot"><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></div>
+<div id="foot"><button type="button" id="again" aria-label="Reload this page" title="Reload this page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></div>
 </aside>
 <button type="button" id="open" class="panel" aria-label="Show the list" title="Show the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg><i id="any" hidden></i></button>
 <div id="keys" class="panel card" role="region" aria-label="Keyboard shortcuts" hidden><dl>
@@ -212,6 +212,7 @@ $('web').onclick=e=>{
   const a=e.target.closest('a');
   if(a&&parent!==window&&(a.dataset.site==='notes'||!e.metaKey&&!e.ctrlKey&&!e.shiftKey)){e.preventDefault();site.on===a.dataset.site?site.place(true,true):site.show(a.dataset.site)}
 };
+$('again').onclick=()=>parent.postMessage({reload:site.on},'*');
 addEventListener('resize',()=>{if(site.on)site.place()});
 addEventListener('message',e=>{  // from the sidebar: ⌘B in the notes, or text highlighted on a web page for the agent on screen
   if(parent===window||e.source!==parent||!e.origin.startsWith('chrome-extension://')||!hub.active)return;

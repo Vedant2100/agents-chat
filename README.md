@@ -123,7 +123,7 @@ the agent on screen, for you to add to and send. The extension sees only what yo
 browser. Reloading or updating the extension keeps them; **removing the extension deletes them**.
 
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
-first page. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
+first page. The reload button at the bottom of the list reloads the page that is open. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
 click the site's icon again.
 
 Those sites tell browsers not to show them inside another page. The extension lifts that for the sidebar only, by removing two of their
