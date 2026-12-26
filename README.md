@@ -34,6 +34,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 - **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
 - **Enter** with the box empty goes to the next agent with a dot. **Tab** goes to the next agent; **⌥1**, **⌥2**, … to a given one.
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
+- **⌘/** or the keyboard button lists the shortcuts.
 - **Shift+Tab** from the box reaches the other buttons.
 
 ## Ideas
