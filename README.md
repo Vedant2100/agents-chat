@@ -51,6 +51,8 @@ The layout is kept per browser, and separately in the Mac app.
 ## Mac app
 `mac/build.sh <folder>` builds `Agents.app`: the page above in its own window, with a count on the Dock icon.
 
+- **ChatGPT, Claude and Muse** are their real sites, listed under the agents. They refuse to load inside a web page, so a browser doesn't list them.
+  The app adds no scripts to them and reads nothing from them; the title bar shows the address on screen. You sign in there yourself.
 - **⌥⌘A** shows or hides it from anywhere on the Mac.
 - Rebuilding changes the app's signature, so macOS asks for the microphone again.
 
