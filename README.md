@@ -116,9 +116,15 @@ The layout is kept per browser, and separately in the Mac app.
 the sidebar too, beside the list; click an agent to go back. ⌘-click opens one in a tab. If you are signed in to a site in the browser,
 the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 
+Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
+first page. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
+click the site's icon again.
+
 Those sites tell browsers not to show them inside another page. The extension lifts that for the sidebar only, by removing two of their
-security headers there (`X-Frame-Options` and `Content-Security-Policy`); tabs keep both. That needs access to those three sites,
-and the extension reads nothing from them. Its access to the chat page is what lets the sidebar and the tab share one list order.
+security headers there (`X-Frame-Options` and `Content-Security-Policy`); tabs keep both. Artifacts and other content the sites load from
+`claudeusercontent.com` and `oaiusercontent.com` keep their policy, less the line about who may show them. A small script on the three
+sites handles links and reloads artifacts, in the sidebar only. Nothing from the sites is saved or sent anywhere. Access to the chat page
+is what lets the sidebar and the tab share one list order.
 
 ## Mac app
 `mac/build.sh <folder>` builds `Agents.app`: the page above in its own window, with a count on the Dock icon.

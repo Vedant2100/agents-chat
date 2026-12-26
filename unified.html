@@ -200,15 +200,15 @@ const site={
     site.on=id;document.body.classList.toggle('site',!!id);for(const a of $('web').children)a.dataset.site===id?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');
     site.place(true);
   },
-  place(focus){  // left: where the list ends
+  place(focus,again){  // left: where the list ends; again: the icon of the site already open was pressed
     const left=14+(document.body.classList.contains('closed')?0:parseFloat(getComputedStyle(document.body).getPropertyValue('--list')));
-    parent.postMessage({site:site.on,left,focus},'*');
+    parent.postMessage({site:site.on,left,focus,again},'*');
   }
 };
 function enter(){site.on?site.place(true):hub.chat(hub.active)?.enter()}  // typing goes to what is on screen
 $('web').onclick=e=>{
   const a=e.target.closest('a');
-  if(a&&parent!==window&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();site.show(a.dataset.site)}
+  if(a&&parent!==window&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();site.on===a.dataset.site?site.place(true,true):site.show(a.dataset.site)}
 };
 addEventListener('resize',()=>{if(site.on)site.place()});
 
