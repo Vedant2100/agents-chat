@@ -6,36 +6,37 @@
 <title>Chats</title>
 <link rel="icon" id="fav">
 <style>
-:root{--bg:#fff;--glass:rgba(255,255,255,.72);--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--edge:#1f6feb;--dot:#c2570c;--card:#fff;--key:#f1f1f4}
-@media (prefers-color-scheme:dark){:root{--bg:#151515;--glass:rgba(40,40,44,.92);--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--edge:#6aa1ff;--dot:#ff9f43;--card:#222225;--key:#333338}}
+:root{--bg:#fff;--glass:rgba(255,255,255,.72);--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--edge:#1f6feb;--dot:#e5342b;--card:#fff;--on:#fff;--key:#f1f1f4}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--glass:rgba(40,40,44,.92);--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--edge:#6aa1ff;--dot:#ff453a;--card:#222225;--on:#3a3a40;--key:#333338}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:14px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}
 iframe.on{visibility:visible}
-nav{position:absolute;z-index:1;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
-nav button{display:flex;align-items:center;gap:8px;height:38px;padding:4px 14px 4px 4px;border:1px solid transparent;border-radius:20px;background:none;color:var(--muted);font:inherit;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer}
-nav button:hover{color:var(--ink)}
+nav{position:absolute;z-index:1;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:22px;background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+nav:empty{display:none}
+nav button{display:flex;align-items:center;gap:8px;height:36px;padding:4px 14px 4px 4px;border:0;border-radius:18px;background:none;color:var(--muted);font:inherit;font-weight:500;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+nav button:hover,nav .wait{color:var(--ink)}
 nav button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
-nav [aria-current]{color:var(--ink);background:var(--glass);border-color:var(--line);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+nav [aria-current]{color:var(--ink);background:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.ic{position:relative;flex:none}
 nav img{width:28px;height:28px;border-radius:50%;display:block}
-nav i{width:8px;height:8px;border-radius:50%;background:var(--dot)}
+nav i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--bg);border-radius:50%;background:var(--dot)}
 nav i[hidden]{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #err{position:absolute;inset:80px 16px auto;text-align:center;color:var(--muted)}
-@media (max-width:720px){nav button{padding:4px}nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-nav b{font-weight:600}
+@media (max-width:660px){nav button{padding:4px 6px}nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 #kb{position:absolute;z-index:3;top:12px;right:16px;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);color:var(--muted);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #kb:hover,#kb[aria-expanded=true]{color:var(--ink)}
 #kb:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
 #kb svg{width:20px;height:20px;display:block;margin:auto}
-#keys{position:absolute;z-index:2;top:58px;right:16px;width:min(352px,calc(100vw - 32px));max-height:calc(100vh - 74px);overflow-y:auto;padding:6px 16px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.28);animation:pop .12s ease-out}
+#keys{position:absolute;z-index:2;top:58px;right:16px;width:min(300px,calc(100vw - 32px));max-height:calc(100vh - 74px);overflow-y:auto;padding:8px 16px;border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.28);animation:pop .12s ease-out}
 #keys[hidden]{display:none}
 @keyframes pop{from{opacity:0;transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){#keys{animation:none}}
-#keys h2{margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--muted)}
 #keys dl{margin:0}
-#keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:30px}
+#keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px}
+#keys small{margin-left:6px;font-size:12px;color:var(--muted)}
 #keys dt{order:2;flex:none;display:flex;gap:4px}
 #keys dd{margin:0}
 kbd{min-width:24px;padding:3px 7px;border-radius:7px;background:var(--key);font:inherit;font-size:12px;font-weight:600;text-align:center;white-space:nowrap}
@@ -44,7 +45,13 @@ kbd{min-width:24px;padding:3px 7px;border-radius:7px;background:var(--key);font:
 <body>
 <nav id="nav" aria-label="Agents"></nav>
 <button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button>
-<div id="keys" role="region" aria-label="Keyboard shortcuts" hidden></div>
+<div id="keys" role="region" aria-label="Keyboard shortcuts" hidden><dl>
+<div><dt><kbd>Enter</kbd></dt><dd>Send</dd></div>
+<div><dt><kbd>Enter</kbd></dt><dd>Next agent waiting <small>empty box</small></dd></div>
+<div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Switch agent <small>empty box</small></dd></div>
+<div><dt><kbd>Space</kbd></dt><dd>Hold to talk</dd></div>
+<div><dt><kbd>@name</kbd></dt><dd>Message another agent</dd></div>
+</dl></div>
 <p id="err" role="alert"></p>
 <script>
 /* One agent at a time. Each is its own copy of index.html in a frame, so drafts, scroll, queue and voice stay separate.
@@ -65,7 +72,11 @@ const hub=window.hub={
     try{localStorage.setItem('agent',id)}catch(e){}
     hub.title();hub.chat(id)?.enter();
   },
-  step(){hub.show(hub.ids[(hub.ids.indexOf(hub.active)+1)%hub.ids.length])},
+  arrow(e){  // left and right go to the agent beside this one
+    const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0,n=hub.ids.length;
+    if(!d||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey)return;
+    e.preventDefault();if(!e.repeat)hub.show(hub.ids[(hub.ids.indexOf(hub.active)+d+n)%n]);
+  },
   next(){  // the next agent waiting on me, if any
     const at=hub.ids.indexOf(hub.active),n=hub.ids.length;
     for(let i=1;i<n;i++){const id=hub.ids[(at+i)%n];if(tabs.get(id).waiting){hub.show(id);return true}}
@@ -73,15 +84,13 @@ const hub=window.hub={
   },
   waiting(id,on){
     const x=tabs.get(id);if(x.waiting===on)return;
-    x.waiting=on;x.dot.hidden=!on;x.sr.textContent=on?', waiting on you':'';hub.title();
+    x.waiting=on;x.dot.hidden=!on;x.btn.classList.toggle('wait',on);x.sr.textContent=on?', waiting on you':'';hub.title();
   },
   title(){const n=[...tabs.values()].filter(x=>x.waiting).length;document.title=(n?`(${n}) `:'')+(hub.active?hub.name(hub.active):'Chats')},
-  key(e){  // ⌥1-9 and ⌘/; true if handled
+  key(e){  // ⌘/ and Escape for the shortcuts card; true if handled
     if(e.key==='/'&&(e.metaKey||e.ctrlKey)){e.preventDefault();showKeys($('keys').hidden);return true}
     if(e.key==='Escape'&&!$('keys').hidden){e.preventDefault();showKeys(false);return true}
-    const m=/^Digit([1-9])$/.exec(e.code);
-    if(!m||!e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||m[1]>hub.ids.length)return false;
-    e.preventDefault();hub.show(hub.ids[m[1]-1]);return true;
+    return false;
   }
 };
 /* the shortcuts card; clicking or typing in the chat closes it */
@@ -94,24 +103,10 @@ function showKeys(on){
 $('kb').onclick=()=>showKeys($('keys').hidden);
 addEventListener('blur',()=>{$('keys').hidden=true;$('kb').setAttribute('aria-expanded','false')});
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#keys,#kb'))showKeys(false)});
-function fillKeys(){
-  const eg='@'+(hub.ids.at(-1)||'name'),n=hub.ids.length;
-  const groups=[
-    ['Reply',[[['Enter'],'Send'],[['⌘ Enter'],'Send now, skip the queue'],[['⇧ Enter'],'New line'],[['Hold Space'],'Talk']]],
-    ['Switch',[[['Enter'],'Next agent with a dot (empty box)'],[['Tab'],'Next agent'],[['⌥ 1',...(n>1?['⌥ '+Math.min(n,9)]:[])],'Go to an agent'],[[eg],'Open '+(hub.ids.length?hub.name(hub.ids.at(-1)):'it')]]],
-    ['Message others',[[[eg+' …'],'Send without switching'],[['@all …'],`Send to all ${n}`],[['Highlight',eg+' …'],'Pass text on']]]];
-  $('keys').replaceChildren(...groups.flatMap(([title,rows])=>{
-    const h=document.createElement('h2'),dl=document.createElement('dl');h.textContent=title;
-    for(const [keys,what] of rows){
-      const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
-      dt.append(...keys.flatMap((k,i)=>{const e=document.createElement('kbd');e.textContent=k;return i?[k.startsWith('⌥')?'–':'+',e]:[e]}));
-      dd.textContent=what;row.append(dt,dd);dl.append(row);
-    }
-    return [h,dl];
-  }));
-}
 addEventListener('keydown',e=>{
-  if(hub.key(e)||e.target!==document.body||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(hub.key(e))return;
+  hub.arrow(e);
+  if(e.defaultPrevented||e.target!==document.body||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key.length===1&&e.key!==' '&&hub.active)hub.chat(hub.active)?.wake();  // focus slipped out of the chat: typing goes back to it
 });
 async function start(){
@@ -119,15 +114,14 @@ async function start(){
   try{list=(await (await fetch('api/chats',{cache:'no-store'})).json()).chats}
   catch(e){$('err').textContent='Server not running. Retrying…';return setTimeout(start,3000)}
   $('err').textContent='';hub.ids=list.map(c=>c.id);
-  list.forEach((c,i)=>{
-    const btn=document.createElement('button'),img=new Image(),b=document.createElement('b'),dot=document.createElement('i'),sr=document.createElement('span');
-    img.src=`c/${c.id}/icon.svg`;img.alt='';b.textContent=c.name;dot.hidden=true;sr.className='sr';
-    btn.type='button';btn.title=`${c.name} (⌥${i+1})`;
-    btn.append(img,b,dot,sr);btn.onclick=()=>hub.show(c.id);$('nav').append(btn);
+  list.forEach(c=>{
+    const btn=document.createElement('button'),img=new Image(),b=document.createElement('b'),dot=document.createElement('i'),sr=document.createElement('span'),ic=document.createElement('span');
+    img.src=`c/${c.id}/icon.svg`;img.alt='';b.textContent=c.name;dot.hidden=true;sr.className='sr';ic.className='ic';ic.append(img,dot);
+    btn.type='button';
+    btn.append(ic,b,sr);btn.onclick=()=>hub.show(c.id);$('nav').append(btn);
     const frame=document.createElement('iframe');frame.title=c.name;frame.allow='microphone';
     tabs.set(c.id,{...c,btn,dot,sr,frame,waiting:false});
   });
-  fillKeys();
   let id;try{id=localStorage.getItem('agent')}catch(e){}
   for(const [k,x] of tabs){x.frame.src=`c/${k}/`;document.body.append(x.frame)}
   hub.show(tabs.has(id)?id:hub.ids[0]);

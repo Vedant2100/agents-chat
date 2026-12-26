@@ -32,10 +32,9 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 `unified.html` (port set by `"unified"` in `chats.json`) shows one agent at a time, each in its own copy of `index.html`.
 
 - **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
-- **Enter** with the box empty goes to the next agent with a dot. **Tab** goes to the next agent; **⌥1**, **⌥2**, … to a given one.
+- **Enter** with the box empty goes to the next agent with a dot. **←** and **→** switch agents while the box is empty.
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
-- **Shift+Tab** from the box reaches the other buttons.
 
 ## Ideas
 [`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.
@@ -43,7 +42,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 ## Add a chat
 Add an entry to `chats.json` with the Messages group name or contact name and a free port.
 If the name is ambiguous, set `"handle"` to the phone number or email.
-`"theme"` is `scarlet`, `turquoise`, `indigo`, `ochre` or `moss` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`).
+`"theme"` is `scarlet`, `turquoise`, `violet`, `blue` or `orange` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`).
 
 ## Running
 `Instinct Chat.app` (in `~/Documents/Instinct Chat`) launches `instinct_server.py` there, which is (see `extras/instinct_server_shim.py`)

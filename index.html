@@ -14,17 +14,18 @@
 /* per-chat themes, chosen by "theme" in chats.json */
 [data-theme=scarlet]{--me:#8c0a37}
 [data-theme=turquoise]{--me:#00777d}
-[data-theme=indigo]{--me:#4a3fb0}
-[data-theme=ochre]{--me:#8a5200}
-[data-theme=moss]{--me:#3b6b1f}
+/* ochre, moss and indigo are the old names of these three */
+[data-theme=violet],[data-theme=indigo]{--me:#6a3fc4}
+[data-theme=blue],[data-theme=ochre]{--me:#1a66d9}
+[data-theme=orange],[data-theme=moss]{--me:#c2410c}
 [data-theme=many]{--me:#5e5e64}
 [data-theme]{--edge:var(--me)}
 @media (prefers-color-scheme:dark){
 [data-theme=scarlet]{--edge:#c2456c}
 [data-theme=turquoise]{--edge:#1f9ea3}
-[data-theme=indigo]{--edge:#7f74e0}
-[data-theme=ochre]{--edge:#c08530}
-[data-theme=moss]{--edge:#6fa04a}
+[data-theme=violet],[data-theme=indigo]{--edge:#9b7bea}
+[data-theme=blue],[data-theme=ochre]{--edge:#5b9bff}
+[data-theme=orange],[data-theme=moss]{--edge:#f0803c}
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -381,7 +382,7 @@ async function queueText(){
   busy=false;go.disabled=false;focusBox();drawQueue();
 }
 
-/* unified page: "@name" or "@all" at the start sends to other agents, and Tab or ⌥1-9 switches */
+/* unified page: "@name" or "@all" at the start sends to other agents, and the left and right arrows switch while the box is empty */
 let to=null,theirs=[],rx={},sayTimer=0;  // theirs: what they have said since my last message
 const names=ids=>new Intl.ListFormat('en').format(ids.map(i=>hub.name(i)));
 function parseTo(v){
@@ -451,7 +452,7 @@ if(hub){
     }};
   document.addEventListener('keydown',e=>{
     if(hub.key(e))return;
-    if(e.key==='Tab'&&!e.shiftKey&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.isComposing&&(e.target===t||e.target===document.body)){e.preventDefault();hub.step()}
+    if((e.target===t||e.target===document.body)&&!t.value&&!e.isComposing&&recState==='idle'&&!highlighted())hub.arrow(e);
   });
 }
 
