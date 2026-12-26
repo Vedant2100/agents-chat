@@ -13,7 +13,8 @@
 :root{--edge:var(--me)}
 /* One standard for every surface, the same here and in unified.html:
    --panel, a --line outline and --shadow for anything that sits above the page; corners --r (panels), --r-row (rows, bubbles),
-   --r-in (things inside them), and round buttons. Quiet buttons have no fill until hovered. Text is 15, 13 or 12px. */
+   --r-in (things inside them), and round buttons. Quiet buttons have no fill until hovered. Text is 15, 13 or 12px.
+   Both bars, the list and the message box, are 50px thick: 40px buttons, 4px around them and the outline. They sit 14px from the edges. */
 :root{--r:24px;--r-row:20px;--r-in:12px;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.1)}
 /* per-chat themes, chosen by "theme" in chats.json */
 [data-theme=scarlet]{--me:#8c0a37}
@@ -22,7 +23,7 @@
 [data-theme=violet],[data-theme=indigo]{--me:#6a3fc4}
 [data-theme=blue],[data-theme=ochre]{--me:#1a66d9}
 [data-theme=orange],[data-theme=moss]{--me:#c2410c}
-[data-theme=many]{--me:#5e5e64}
+[data-theme=many]{--me:#5e5e64;--edge:#5e5e64}
 [data-theme]{--edge:var(--me)}
 @media (prefers-color-scheme:dark){
 [data-theme=scarlet]{--edge:#c2456c}
@@ -30,6 +31,7 @@
 [data-theme=violet],[data-theme=indigo]{--edge:#9b7bea}
 [data-theme=blue],[data-theme=ochre]{--edge:#5b9bff}
 [data-theme=orange],[data-theme=moss]{--edge:#f0803c}
+[data-theme=many]{--edge:#9a9aa2}
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -51,8 +53,15 @@ header h1{font-size:13px;line-height:1.3;letter-spacing:-.01em;margin:0;font-wei
 header small{color:var(--muted);font-size:12px;display:block}
 header small:empty{display:none}
 /* inside the unified page, the list of agents says whose chat this is */
-[data-hub] .dot,[data-hub] h1{display:none}[data-hub] .card{padding:4px 14px}[data-hub] .card:has(small:empty){display:none}
-main{flex:1;overflow-y:auto;padding:18px 16px;-webkit-mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+[data-hub] .dot,[data-hub]:not([data-group]) h1{display:none}[data-hub] .card{padding:4px 14px}[data-hub]:not([data-group]) .card:has(small:empty){display:none}
+/* a group also shows who is in it, and who said what */
+#gone{display:none;width:24px;height:24px}
+[data-group] #gone{display:block}[data-group] .card{padding:4px 4px 4px 14px}
+#gone svg{width:14px;height:14px;display:block;margin:auto}
+.from{display:flex;align-items:center;gap:6px;margin:8px 14px 3px 4px;color:var(--muted);font-size:12px;font-weight:500}
+.from img{width:18px;height:18px;border-radius:50%}
+.from:not(:has(img)){margin-left:14px}
+main{flex:1;overflow-y:auto;padding:18px 14px;-webkit-mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:3px}
 .day{align-self:center;color:var(--muted);font-size:12px;font-weight:500;margin:14px 0 6px}
 .row{display:flex;flex-direction:column;max-width:78%}
@@ -76,9 +85,8 @@ main{flex:1;overflow-y:auto;padding:18px 16px;-webkit-mask-image:linear-gradient
 .meta span{margin-left:5px;font-weight:500}
 .meta.bad{color:var(--bad)}
 .note{max-width:560px;margin:40px auto;padding:16px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
-footer{padding:6px 16px 14px}
-form{max-width:720px;margin:0 auto;display:flex;gap:2px;align-items:flex-end;padding:4px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);transition:border-color .15s}
-form:focus-within{border-color:color-mix(in srgb,var(--edge) 70%,transparent)}
+footer{padding:6px 14px 14px}
+form{max-width:720px;margin:0 auto;display:flex;gap:2px;align-items:flex-end;padding:4px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
 textarea{flex:1;resize:none;height:40px;max-height:160px;padding:8px 8px;line-height:22px;border:0;background:none;color:var(--ink);font:inherit;outline:none}
 textarea::placeholder{color:var(--muted);opacity:1}
 button:focus-visible,.b a:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
@@ -131,7 +139,7 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
-<header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div></div></div></header>
+<header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div><button type="button" class="ghost" id="gone" aria-label="Remove this group from the list" title="Remove from this list. The group stays in Messages."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div></div></header>
 <main id="scroll"><div class="wrap" id="list"></div></main>
 <footer>
 <div id="tray"></div>
@@ -162,6 +170,7 @@ let last=0,lastDay='',busy=false,pending=[];
 /* set when this page is one of the agents in the unified page (unified.html) */
 const myId=document.documentElement.dataset.hub,hub=myId&&parent!==window?parent.hub:null;
 if(!hub)document.documentElement.removeAttribute('data-hub');
+const group='group' in document.documentElement.dataset;  // a real iMessage group: @names are for the people in it, and nothing waits for a reply
 const focusBox=()=>{if(!hub||hub.active===myId)t.focus()};
 /* problems show in the page, in the same style as everything else */
 function notice(msg=''){$('notice').hidden=!msg;$('notice').querySelector('p').textContent=msg}
@@ -190,8 +199,13 @@ function render(m){
   if(d!==lastDay){const e=document.createElement('div');e.className='day';e.textContent=d;list.appendChild(e);lastDay=d}
   const row=document.createElement('div');row.className='row '+(m.me?'me':'them');
   const up=list.lastElementChild;
-  if(up?.classList.contains(m.me?'me':'them')&&m.t-up.dataset.t<5*60*1000)up.classList.add('mid');
-  row.dataset.t=m.t;
+  const who=m.from?.name||'',same=up?.classList.contains(m.me?'me':'them')&&up.dataset.from===who;
+  if(same&&m.t-up.dataset.t<5*60*1000)up.classList.add('mid');
+  row.dataset.t=m.t;row.dataset.from=who;
+  if(who&&!same){
+    const e=document.createElement('div');e.className='from';e.textContent=who;row.append(e);
+    if(m.from.id){const i=new Image();i.src=`../${m.from.id}/icon.svg`;i.alt='';e.prepend(i)}
+  }
   const b=document.createElement('div');b.className='b';
   let h='';
   for(const a of m.atts){
@@ -226,12 +240,12 @@ async function check(){
     statusEl.textContent='';drawQueue();tellHub();
   }catch(e){statusEl.textContent='Server stopped. Reopen Instinct Chat.'}
 }
-function showErr(msg){list.innerHTML='';const n=document.createElement('div');n.className='note';n.textContent=msg;list.appendChild(n);statusEl.textContent='Needs attention'}
+function showErr(msg){list.innerHTML='';const n=document.createElement('div');n.className='note';n.textContent=msg;list.appendChild(n);statusEl.textContent=group?'':'Needs attention'}
 async function init(){
   try{const j=await (await fetch('api/chat')).json();
     $('title').textContent=j.title;document.title=j.title;if(!$('dot').firstElementChild)$('dot').textContent=(j.title||'?')[0].toUpperCase();
-    if(!j.ok){showErr(j.error);setTimeout(init,5000);return}
-    await poll();scroll.scrollTop=scroll.scrollHeight;setInterval(poll,2000);focusBox();
+    if(!j.ok){showErr(j.error);setTimeout(init,group?2000:5000);return}
+    list.querySelector('.note')?.remove();await poll();scroll.scrollTop=scroll.scrollHeight;setInterval(poll,2000);focusBox();
   }catch(e){statusEl.textContent='Server not running';setTimeout(init,5000)}
 }
 
@@ -352,7 +366,7 @@ let lastMsg=null,sendNow=false,queueLive=null;  // queueLive: null until the ser
 const SEND_ICON=go.innerHTML;
 const QUEUE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const queueing=()=>!pending.length&&replyDue();
-const replyDue=()=>queueLive!==null&&(queueLive||!!lastMsg&&lastMsg.me&&!lastMsg.failed&&Date.now()-lastMsg.t<WAIT_MAX);
+const replyDue=()=>!group&&queueLive!==null&&(queueLive||!!lastMsg&&lastMsg.me&&!lastMsg.failed&&Date.now()-lastMsg.t<WAIT_MAX);
 function showMode(){
   const q=!to&&queueing(),l=to?'Send to '+names(to.ids):q?'Queue until they reply':'Send';
   if(go.getAttribute('aria-label')===l)return;
@@ -399,7 +413,7 @@ async function queueText(){
 let to=null,theirs=[],rx={},sayTimer=0;  // theirs: what they have said since my last message
 const names=ids=>new Intl.ListFormat('en').format(ids.map(i=>hub.name(i)));
 function parseTo(v){
-  if(!hub)return null;
+  if(!hub||group)return null;
   let m,ids=[],rest=v.trimStart();
   while(m=rest.match(/^@([\p{L}\p{N}-]+)(?=$|[\s,:])[\s,:]*/u)){
     const id=m[1].toLowerCase();
@@ -410,7 +424,7 @@ function parseTo(v){
 }
 function say(msg){$('to').hidden=!msg;$('to').querySelector('p').textContent=msg;clearTimeout(sayTimer);if(msg)sayTimer=setTimeout(showTo,2500)}
 function showTo(){
-  if(!hub)return;
+  if(!hub||group)return;
   clearTimeout(sayTimer);to=parseTo(t.value);
   const hint=/^\s*@\S*$/.test(t.value)&&!to,others=hub.ids.filter(i=>i!==myId).map(i=>'@'+i);
   $('to').hidden=!to&&!hint;
@@ -453,6 +467,10 @@ async function sendTo(force){
 const asks=s=>/\?(?=["”'’)\]*_\s]|$)/.test(s.replace(/https?:\/\/\S+/g,''));
 function tellHub(){if(hub)hub.waiting(myId,!queueLive&&theirs.some(m=>asks(m.text))&&!theirs.some(m=>(rx[m.id]||[]).some(r=>r.me)))}
 if(hub){
+  $('gone').onclick=async()=>{
+    try{const r=await fetch('api/remove',{method:'POST',headers:{'X-Instinct':'1'}});if(!r.ok)throw 0;hub.remove(myId)}
+    catch(e){notice('Not removed. Try again.')}
+  };
   window.chat={
     enter(){window.focus();t.focus();if(pinned)scroll.scrollTop=scroll.scrollHeight},
     wake(){takeHighlight();window.focus();t.focus()},

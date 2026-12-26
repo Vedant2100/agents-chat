@@ -32,13 +32,20 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 `unified.html` (port set by `"unified"` in `chats.json`) shows one agent at a time, each in its own copy of `index.html`.
 
 - **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
-- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** (or **←** and **→**) switch agents while the box is empty.
+- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** switch chats while the box is empty.
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
 
-**The list:** agents sit on the right. **⌘B** hides or shows it.
+**The list:** agents and groups sit on the left. **⌘B** hides or shows it.
 **Set agents aside:** drag one to the bottom of the list, or right-click it; do the same to bring it back. Dragging within the list reorders it.
 Agents set aside still get messages and show their red dot, but the arrows, empty Enter, `@all` and the title's count skip them.
+
+**Groups:** **+** makes a real iMessage group. Pick agents, add phone numbers or emails, and Messages opens with everyone filled in;
+press send there once and the group opens here. Picking the same people again opens the group that exists.
+In a group, `@name` is sent as text, `@all` elsewhere skips groups, and Enter never queues. The **×** at the top only takes the group
+off the list. Groups are kept in `~/Library/Application Support/InstinctChat/groups.json`.
+Agents that text from a business account can't join groups, and some may ignore them.
+
 The layout is kept per browser, and separately in the Mac app.
 
 ## Mac app

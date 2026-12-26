@@ -7,6 +7,7 @@ Messages app via AppleScript, and uses your current macOS wallpaper as the page
 background. Listens on 127.0.0.1 only. No accounts, no cloud, stdlib only.
 """
 import glob
+import hashlib
 import http.client
 import json
 import mimetypes
@@ -23,7 +24,7 @@ import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 HOME = os.path.expanduser("~")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -133,6 +134,27 @@ def find_chats(name, force_handle=""):
     return [r["id"] for r in hits], top["guid"], top["ident"], top["dn"] or name
 
 
+def find_group(keys, guid=None):
+    """Like find_chats, for the group with this guid, or else the latest one with exactly these people."""
+    c = db()
+    try:
+        rows = c.execute(
+            """select c.ROWID id, c.guid, c.chat_identifier ident, c.display_name dn,
+                      (select max(m.date) from chat_message_join j join message m on m.ROWID = j.message_id
+                        where j.chat_id = c.ROWID) last
+               from chat c where c.style = 43""").fetchall()
+        people = {}
+        for r in c.execute("select j.chat_id c, h.id from chat_handle_join j join handle h on h.ROWID = j.handle_id"):
+            people.setdefault(r["c"], set()).add(norm(r["id"]))
+    finally:
+        c.close()
+    hits = [r for r in rows if r["guid"] == guid] or [r for r in rows if people.get(r["id"]) == keys]
+    if not hits:
+        return None
+    top = max(hits, key=lambda r: r["last"] or 0)
+    return [r["id"] for r in rows if r["ident"] == top["ident"]], top["guid"], top["ident"], top["dn"]
+
+
 def similar(name, limit=5):
     """Names of chats that contain name without matching it, to help set "handle" in chats.json."""
     c = db()
@@ -159,7 +181,7 @@ def messages(chat_ids, after=0, limit=300):
     rows = c.execute(
         f"""select m.ROWID id, m.text, m.attributedBody ab, m.is_from_me me, m.date d, m.error err,
                    m.date_read dr, m.is_delivered dl, m.associated_message_type amt,
-                   m.balloon_bundle_id bb, m.item_type it, m.cache_has_attachments att
+                   m.balloon_bundle_id bb, m.item_type it, m.cache_has_attachments att, m.handle_id h
             from message m join chat_message_join j on j.message_id = m.ROWID
             where j.chat_id in ({q}) and m.ROWID > ?
             group by m.ROWID order by m.date desc limit ?""",
@@ -184,7 +206,7 @@ def messages(chat_ids, after=0, limit=300):
             continue
         out.append({"id": r["id"], "text": text, "me": bool(r["me"]), "t": ts(r["d"]),
                     "failed": bool(r["err"]), "read": bool(r["dr"]), "delivered": bool(r["dl"]),
-                    "atts": atts})
+                    "atts": atts, "h": r["h"]})
     c.close()
     return out
 
@@ -288,8 +310,8 @@ def _osa(script_chat, script_buddy, payload, guid, handle):
     if DRY_RUN:
         return True, "dry run"
     r = subprocess.run(["osascript", "-e", script_chat, payload, guid], capture_output=True, text=True, timeout=60)
-    if r.returncode == 0:
-        return True, ""
+    if r.returncode == 0 or handle.startswith("chat"):  # a group has no single person to fall back to
+        return r.returncode == 0, r.stderr.strip()
     r2 = subprocess.run(["osascript", "-e", script_buddy, payload, handle], capture_output=True, text=True, timeout=60)
     return r2.returncode == 0, (r2.stderr or r.stderr).strip()
 
@@ -300,6 +322,14 @@ def send_text(text, guid, handle):
 
 def send_file(path, guid, handle):
     return _osa(SEND_FILE_CHAT, SEND_FILE_BUDDY, path, guid, handle)
+
+
+def open_new_group(handles):
+    """Open Messages on a new message to these people. macOS lets no app create a group, so the user presses send."""
+    if DRY_RUN:
+        return True
+    url = f'imessage://open?addresses={",".join(quote(h, safe="@") for h in handles)}&body={quote("Hi everyone")}'
+    return subprocess.run(["open", url], capture_output=True, timeout=30).returncode == 0
 
 
 def safe_name(n):
@@ -507,7 +537,17 @@ def wallpaper():
 
 # ---------------------------------------------------------------- web
 
+def save_private(path, data):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
 class Chat:
+    group = False
+
     def __init__(self, cfg):
         self.name = cfg["name"]
         self.id = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")  # used in the unified page's URLs
@@ -549,11 +589,7 @@ class Chat:
     # -- queue: each message waits until the other side has replied, then goes out
 
     def _save_queue(self):
-        os.makedirs(STATE_DIR, exist_ok=True)
-        tmp = self.qpath + ".tmp"
-        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-            json.dump(self.queue, f)
-        os.replace(tmp, self.qpath)
+        save_private(self.qpath, self.queue)
 
     def queue_list(self):
         with self.qlock:
@@ -649,7 +685,107 @@ class Chat:
         return self.chat
 
 
-def make_handler(port, only=None, chats=()):
+class Group(Chat):
+    """A real iMessage group made from the unified page. It has no port or queue: agents may answer only when named."""
+    group = True
+
+    def __init__(self, members, guid=None):
+        super().__init__({"name": ", ".join(m["name"] for m in members), "port": 0, "theme": "many"})
+        self.members = members  # [{"name", "handle", "id": the agent's id, or "" for a person}]
+        self.guid = guid        # known once the group exists, so it is still found after people join or leave
+        self.by_key = {norm(m["handle"]): m for m in members}
+        self.id = "group-" + hashlib.sha256(repr(sorted(self.by_key)).encode()).hexdigest()[:10]
+        self.senders = {}
+
+    def load(self):
+        try:
+            found = find_group(set(self.by_key), self.guid)
+        except sqlite3.Error:
+            self.chat, self.error = None, "Can't read your Messages right now. Trying again."
+            return None
+        self.chat = found and (*found[:3], found[3] or self.name)
+        self.error = None if found else "Press send in Messages to start this group. It then opens here by itself."
+        return self.chat
+
+    def sender(self, h):
+        """{"name", "id"} for a handle's row id in the Messages database."""
+        if h not in self.senders:
+            c = db()
+            r = c.execute("select id from handle where ROWID = ?", (h,)).fetchone()
+            c.close()
+            k = norm(r["id"]) if r else None
+            m = self.by_key.get(k)
+            self.senders[h] = {"name": m["name"] if m else contacts().get(k, (r["id"] if r else "Someone",))[0],
+                               "id": m["id"] if m else ""}
+        return self.senders[h]
+
+
+class Groups:
+    """The groups in the unified page, kept in groups.json."""
+
+    def __init__(self, agents):
+        self.agents = agents
+        self.path = os.path.join(STATE_DIR, "groups.json")
+        self.lock = threading.Lock()
+        self.all = {}
+        try:
+            with open(self.path) as f:
+                for g in json.load(f):
+                    g = Group(g["members"], g.get("guid"))
+                    self.all[g.id] = g
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def save(self):
+        save_private(self.path, [{"members": g.members, "guid": g.guid} for g in self.all.values()])
+
+    def found(self, g):
+        """Remember which conversation it is as soon as it exists."""
+        if g.chat and g.guid != g.chat[1]:
+            with self.lock:
+                g.guid = g.chat[1]
+                self.save()
+
+    @staticmethod
+    def can_join(agent):
+        """Business accounts and conversations that are already groups cannot be added to one."""
+        c = agent.chat or agent.load()
+        return bool(c) and not c[2].startswith(("urn:", "chat"))
+
+    def make(self, agent_ids, people):
+        """(group, None) or (None, what is wrong). Opens Messages unless the group already exists."""
+        members = [{"name": a.name, "handle": a.chat[2], "id": a.id}
+                   for a in self.agents if a.id in agent_ids and self.can_join(a)]
+        book = contacts() if people else {}
+        for p in people:
+            p = p.strip()
+            if not re.fullmatch(r"[^@\s,&]+@[^@\s,&]+\.[^@\s,&]+", p):
+                digits = re.sub(r"[\s().-]", "", p)
+                if not re.fullmatch(r"\+?\d{7,15}", digits):
+                    return None, f"{p[:60]} isn't a phone number or email."
+                p = digits
+            if norm(p) not in {norm(m["handle"]) for m in members}:
+                members.append({"name": book.get(norm(p), (p,))[0], "handle": p, "id": ""})
+        if not 2 <= len(members) <= 31:
+            return None, "Pick at least two." if len(members) < 2 else "That's too many people for one group."
+        g = Group(members)
+        with self.lock:
+            g = self.all.setdefault(g.id, g)
+            self.save()
+        if g.load():
+            self.found(g)
+        elif not open_new_group([m["handle"] for m in members]):
+            self.remove(g)
+            return None, "Messages didn't open. Try again."
+        return g, None
+
+    def remove(self, g):
+        with self.lock:
+            self.all.pop(g.id, None)
+            self.save()
+
+
+def make_handler(port, only=None, chats=(), groups=None):
     """Handler for one chat's own port (only), or for the unified page, which serves each of chats under /c/<id>/."""
     origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
     hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
@@ -702,11 +838,17 @@ def make_handler(port, only=None, chats=()):
             if only:
                 return only, path
             m = re.match(r"/c/([a-z0-9-]+)(/.*)$", path)
-            return (by_id.get(m[1]), m[2]) if m else (None, path)
+            return (by_id.get(m[1]) or groups.all.get(m[1]), m[2]) if m else (None, path)
+
+        def _group(self, g):
+            return {"id": g.id, "name": g.chat[3] if g.chat or g.load() else g.name, "theme": g.theme,
+                    "members": [{"name": m["name"], "id": m["id"]} for m in g.members]}
 
         def _ready(self):
             if not self.ch.chat:
                 self.ch.load()
+                if self.ch.group:
+                    groups.found(self.ch)
             return self.ch.chat
 
         def do_GET(self):
@@ -719,10 +861,12 @@ def make_handler(port, only=None, chats=()):
                 if u.path == "/":
                     return self._page("unified.html")
                 if u.path == "/api/chats":
-                    return self._json({"chats": [{"id": c.id, "name": c.name, "theme": c.theme} for c in chats]})
+                    return self._json({"chats": [{"id": c.id, "name": c.name, "theme": c.theme, "can": groups.can_join(c)}
+                                                 for c in chats] + [self._group(g) for g in list(groups.all.values())]})
                 return self._json({"error": "not found"}, 404)
             if path == "/":
                 attrs = f' data-theme="{ch.theme}"' if ch.theme else ""
+                attrs += " data-group" if ch.group else ""
                 return self._page("index.html", attrs + ("" if only else f' data-hub="{ch.id}"'))
             if path in ("/icon.svg", "/icon.png"):
                 p = os.path.join(HERE, "icons", ch.icon + path[5:])
@@ -737,7 +881,12 @@ def make_handler(port, only=None, chats=()):
                     return self._json({"error": ch.error}, 503)
                 after = int((parse_qs(u.query).get("after") or ["0"])[0] or 0)
                 try:
-                    return self._json({"messages": messages(ch.chat[0], after),
+                    ms = messages(ch.chat[0], after)
+                    if ch.group:
+                        for m in ms:
+                            if not m["me"]:
+                                m["from"] = ch.sender(m["h"])
+                    return self._json({"messages": ms,
                                        "reactions": reactions(ch.chat[0])})
                 except sqlite3.Error as e:
                     return self._json({"error": f"Messages database busy or blocked: {e}"}, 503)
@@ -766,8 +915,20 @@ def make_handler(port, only=None, chats=()):
             u = urlparse(self.path)
             ch, path = self._route(u.path)
             self.ch = ch
+            if not ch and u.path == "/api/groups" and groups:
+                try:
+                    d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 100_000)))
+                    g, err = groups.make([str(a) for a in d["agents"]], [str(p) for p in d["people"]])
+                except (ValueError, KeyError, TypeError):
+                    return self._json({"error": "bad request"}, 400)
+                except (OSError, subprocess.SubprocessError) as e:
+                    g, err = None, str(e)
+                return self._json({"group": self._group(g)} if g else {"error": err}, 200 if g else 400)
             if not ch:
                 return self._json({"error": "not found"}, 404)
+            if path == "/api/remove" and ch.group:
+                groups.remove(ch)
+                return self._json({"ok": True})
             if path == "/api/voice-warm":
                 try:
                     WHISPER.warm()
@@ -890,7 +1051,7 @@ def main():
     if chats and config.get("unified"):
         port = int(config["unified"])
         try:
-            srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(port, chats=chats))
+            srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(port, chats=chats, groups=Groups(chats)))
             servers.append(srv)
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             print(f"All chats at http://127.0.0.1:{port}")
