@@ -119,6 +119,9 @@ the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 **Ask an agent:** highlight text on any page, right-click and choose **Ask an agent**. The text and the page's address go into the message box of
 the agent on screen, for you to add to and send. The extension sees only what you highlighted.
 
+**Notes:** the last item in the list. Type, paste or drop images, and press **+** for another note. They save as you type and stay in this
+browser. Reloading or updating the extension keeps them; **removing the extension deletes them**.
+
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
 first page. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
 click the site's icon again.
