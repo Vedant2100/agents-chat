@@ -10,16 +10,18 @@ You need a Mac signed in to iMessage, a conversation already started with each a
 ```text
 Set up https://github.com/Vedant2100/agents-chat on this Mac by following its README.
 Clone it into my home folder; if it's already there, stop and ask.
-Ask which agents I text and their exact names in Messages, and keep only those in chats.json.
+Copy chats.example.json to chats.json. Ask which agents I text and their exact names in Messages, and list only those.
 Ask before installing anything, including voice typing. Walk me through steps 2 to 4 myself, one at a time.
 Don't read or send messages, use sudo, change privacy settings, or ask for Full Disk Access for yourself.
 ```
 
 **Or by hand:**
-1. Run this, then keep only your agents in `chats.json`, named as they are in Messages.
+1. Get the code:
    ```bash
-   git clone https://github.com/Vedant2100/agents-chat.git
+   git clone https://github.com/Vedant2100/agents-chat.git && cd agents-chat && cp chats.example.json chats.json
    ```
+   Then edit `chats.json`: keep the agents you text and add any others, named as they are in Messages. `"theme"` is `scarlet`,
+   `turquoise`, `violet`, `blue` or `orange`. Your list stays on your Mac; updates don't touch it.
 2. In System Settings > Privacy & Security > Full Disk Access, turn on **Terminal** and reopen it. This lets anything you run in
    Terminal read your files, so turn it off if you stop using this.
 3. Double-click **Start Chats**, keep its window open, and go to http://127.0.0.1:8764.

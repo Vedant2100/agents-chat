@@ -801,7 +801,7 @@ class Groups:
             self.save()
 
 
-def make_handler(port, chats, groups):
+def make_handler(port, chats, groups, note=None):
     """The page with every chat at /, and each chat under /c/<id>/."""
     origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
     hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
@@ -879,7 +879,8 @@ def make_handler(port, chats, groups):
                     return self._json({"missing": voice_missing()})
                 if u.path == "/api/chats":
                     return self._json({"chats": [{"id": c.id, "name": c.name, "theme": c.theme, "can": groups.can_join(c)}
-                                                 for c in chats] + [self._group(g) for g in list(groups.all.values())]})
+                                                 for c in chats] + [self._group(g) for g in list(groups.all.values())],
+                                       "note": note})
                 return self._json({"error": "not found"}, 404)
             if path == "/":
                 attrs = f' data-theme="{ch.theme}"' if ch.theme else ""
@@ -1039,31 +1040,71 @@ def make_handler(port, chats, groups):
     return H
 
 
+CONFIG = os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))  # each person's own list, not in the repo
+
+
 def load_config():
-    with open(os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))) as f:
-        return json.load(f)
+    """(port, agents, what is wrong or None)"""
+    try:
+        with open(CONFIG, encoding="utf-8") as f:
+            d = json.load(f)
+        agents = d.get("chats") or []
+        if not all(isinstance(a["name"], str) and a["name"].strip() for a in agents):
+            raise KeyError
+        return (int(d.get("port") or d.get("unified") or 8764), agents,
+                None if agents else "No agents yet. Add the ones you text to chats.json.")
+    except FileNotFoundError:
+        return 8764, [], "No agents yet. Copy chats.example.json to chats.json and keep the ones you text."
+    except json.JSONDecodeError as e:
+        return 8764, [], f"chats.json has a mistake near line {e.lineno}."
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return 8764, [], "chats.json has a mistake. Compare it with chats.example.json."
 
 
-def main():
-    config = load_config()
-    port = int(config.get("port") or config.get("unified") or 8764)
+def changed():
+    try:
+        return os.stat(CONFIG).st_mtime_ns
+    except OSError:
+        return None
+
+
+def run():
+    """Serves until stopped. With no agents, returns None once chats.json changes, to start over with it."""
+    was = changed()
+    port, agents, note = load_config()
     try:  # first, so a second copy stops here and never sends from the queues
         srv = ThreadingHTTPServer(("127.0.0.1", port), None)
     except OSError as e:
         print(f"Port {port} is unavailable ({e}).")
         return 1
-    chats = [Chat(cfg) for cfg in config["chats"]]
+    chats = [Chat(cfg) for cfg in agents]
     for ch in chats:
         ch.load()
         threading.Thread(target=ch.run_queue, daemon=True).start()
         print(ch.name + (f"  (note: {ch.error})" if ch.error else ""))
-    srv.RequestHandlerClass = make_handler(port, chats, Groups(chats))
+    if note:
+        print(note)
+
+        def watch():
+            while changed() == was:
+                time.sleep(1)
+            srv.shutdown()
+        threading.Thread(target=watch, daemon=True).start()
+    srv.RequestHandlerClass = make_handler(port, chats, Groups(chats), note)
     print(f"Running at http://127.0.0.1:{port}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        pass
-    return 0
+        return 0
+    finally:
+        srv.server_close()
+
+
+def main():
+    while True:
+        code = run()
+        if code is not None:
+            return code
 
 
 if __name__ == "__main__":
