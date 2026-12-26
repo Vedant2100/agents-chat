@@ -304,9 +304,9 @@ t.addEventListener('input',e=>{if(e.isTrusted)notice();  // typing puts a proble
 
 /* reply to a highlighted part of their message: the agent gets the quoted text with the reply */
 const quoteEl=$('quote'),replyTo=$('replyTo');
-let quote='';
-function setQuote(q){quote=q;quoteEl.hidden=!q;quoteEl.querySelector('span').textContent=q&&`“${q}”`;quoteEl.title=q;showTo()}
-const withQuote=text=>quote?`Replying to this part of your message:\n“${quote}”\n\n${text}`:text;
+let quote='',quoteFrom='';  // from: the web page it was highlighted on, or '' for this chat
+function setQuote(q,from=''){quote=q;quoteFrom=from;quoteEl.hidden=!q;quoteEl.querySelector('span').textContent=q&&`“${q}”`;quoteEl.title=q+(from&&'\n'+from);showTo()}
+const withQuote=text=>quote?`${quoteFrom?`From ${quoteFrom}`:'Replying to this part of your message'}:\n“${quote}”\n\n${text}`.trim():text;
 function highlighted(){  // the selected text inside their bubbles only, without times or my own messages
   const s=getSelection();if(!s.rangeCount||s.isCollapsed)return '';
   const r=s.getRangeAt(0),out=[];
@@ -429,7 +429,7 @@ async function sendTo(force){
     try{
       const c=hub.chat(id);if(!c)throw new Error('that chat is still loading');
       for(const p of files){if(!(p.sent??=new Set()).has(id)){await c.upload(p);p.sent.add(id)}}
-      const msg=!quote||id===myId?withQuote(text):`From ${hub.name(myId)}:\n“${quote}”`+(text?'\n\n'+text:'');
+      const msg=!quote||quoteFrom||id===myId?withQuote(text):`From ${hub.name(myId)}:\n“${quote}”`+(text?'\n\n'+text:'');
       (msg.trim()&&await c.deliver(msg,force)?queued:sent).push(id);
     }catch(e){failed.push(id);why=e.message||"can't connect"}
   }
@@ -453,6 +453,7 @@ if(hub){
     enter(){window.focus();t.focus();if(pinned)scroll.scrollTop=scroll.scrollHeight},
     wake(){takeHighlight();window.focus();t.focus()},
     leave(){if(recState==='rec')stopRec()},
+    ask(text,from){setQuote(text,from);focusBox()},  // text highlighted on a web page
     upload,
     async deliver(text,force){  // true if it was queued
       const q=replyDue()&&!force;await post(q?'api/queue':'api/send',{text});

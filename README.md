@@ -116,6 +116,9 @@ The layout is kept per browser, and separately in the Mac app.
 the sidebar too, beside the list; click an agent to go back. ⌘-click opens one in a tab. If you are signed in to a site in the browser,
 the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 
+**Ask an agent:** highlight text on any page, right-click and choose **Ask an agent**. The text and the page's address go into the message box of
+the agent on screen, for you to add to and send. The extension sees only what you highlighted.
+
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
 first page. Signing in works best in a tab: sign-in pages refuse to open in the sidebar, and the extension leaves that alone. Then
 click the site's icon again.

@@ -3,7 +3,8 @@ const SITES={chatgpt:'https://chatgpt.com/',claude:'https://claude.ai/new',muse:
 const chats=document.getElementById('chats'),home=new URL(chats.src).origin,opened={},ready=allowSites();
 addEventListener('message',e=>{
   if(e.source!==chats.contentWindow||e.origin!==home)return;
-  const {site:id,left,focus,mic,again}=e.data;
+  const {site:id,left,focus,mic,again,ready:up}=e.data;
+  if(up){started=true;return ask()}
   if(mic)return setup('#mic');  // browsers don't show the microphone question in a sidebar
   document.body.style.setProperty('--left',`${Number(left)||0}px`);
   if(Object.hasOwn(SITES,id)&&!opened[id]){
@@ -14,6 +15,16 @@ addEventListener('message',e=>{
   for(const k in opened)opened[k].hidden=k!==id;
   if(focus)(opened[id]||chats).focus();
 });
+// Text from the right-click menu waits here until the chats are ready for it.
+let started=false;
+async function ask(){
+  if(!started)return;
+  const {ask:a}=await chrome.storage.session.get('ask');
+  if(!a||a.windowId!==(await chrome.windows.getCurrent()).id)return;
+  await chrome.storage.session.remove('ask');
+  chats.contentWindow.postMessage({ask:a},home);chats.focus();
+}
+chrome.storage.session.onChanged.addListener(c=>{if(c.ask?.newValue)ask()});
 let tab;  // the setup page, once opened from here
 async function setup(at=''){
   const open=tab&&await chrome.tabs.get(tab).catch(()=>null);

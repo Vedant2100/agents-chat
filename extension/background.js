@@ -1,7 +1,15 @@
 importScripts('rules.js');
 allowSites();
 chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true});
-chrome.runtime.onInstalled.addListener(({reason})=>{if(reason==='install')chrome.tabs.create({url:'setup.html'})});
+chrome.runtime.onInstalled.addListener(({reason})=>{
+  if(reason==='install')chrome.tabs.create({url:'setup.html'});
+  chrome.contextMenus.removeAll(()=>chrome.contextMenus.create({id:'ask',title:'Ask an agent',contexts:['selection']}));
+});
+chrome.contextMenus.onClicked.addListener((info,tab)=>{
+  const {windowId}=tab,url=info.pageUrl;
+  chrome.sidePanel.open({windowId});  // first: it only works straight from the click
+  chrome.storage.session.set({ask:{text:info.selectionText.trim(),from:/^https?:/.test(url)?url:'a page',windowId}});
+});
 
 // Artifacts and other content the sites show come from addresses of their own, and run code other people may have written.
 // So their security policy is kept, less the one line about who may show them. The first try is refused; frames.js asks for a second.

@@ -211,6 +211,12 @@ $('web').onclick=e=>{
   if(a&&parent!==window&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();site.on===a.dataset.site?site.place(true,true):site.show(a.dataset.site)}
 };
 addEventListener('resize',()=>{if(site.on)site.place()});
+addEventListener('message',e=>{  // text highlighted on a web page, for the agent on screen
+  if(parent===window||e.source!==parent||!e.origin.startsWith('chrome-extension://')||!e.data.ask||!hub.active)return;
+  hideCards();hub.show(hub.active);
+  const {text,from}=e.data.ask,frame=tabs.get(hub.active).frame,go=()=>hub.chat(hub.active).ask(text,from);
+  frame.contentWindow.chat?go():frame.addEventListener('load',go,{once:true});
+});
 
 /* Setting agents aside: drag one to the bottom of the list, or right-click it. Drag or right-click it again to bring it back.
    Dragging within the list reorders it. */
@@ -344,6 +350,7 @@ async function start(){
   layout(false);
   let id;try{id=localStorage.getItem('agent')}catch(e){}
   hub.show(tabs.has(id)?id:hub.bar[0]);
+  if(parent!==window)parent.postMessage({ready:true},'*');
 }
 start();
 </script>
