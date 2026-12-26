@@ -6,24 +6,27 @@
 <title>Chats</title>
 <link rel="icon" id="fav">
 <style>
-:root{--bg:#fff;--panel:rgba(255,255,255,.9);--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--edge:#1f6feb;--dot:#e5342b}
-@media (prefers-color-scheme:dark){:root{--bg:#151515;--panel:rgba(40,40,44,.92);--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--edge:#6aa1ff;--dot:#ff453a}}
-/* One standard for every surface, the same here and in index.html:
-   --panel, a --line outline and --shadow for anything that sits above the page; corners --r (panels), --r-row (rows, bubbles),
-   --r-in (things inside them), and round buttons. Quiet buttons have no fill until hovered. Text is 15, 13 or 12px.
-   Both bars, the list and the message box, are 50px thick: 40px buttons, 4px around them and the outline. They sit 14px from the edges. */
+:root{color-scheme:light dark;--bg:#fff;--panel:#fff;--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--hover:rgba(0,0,0,.04);--bad:#d1242f}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--panel:#26262a;--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--hover:rgba(255,255,255,.04);--bad:#ff6b6b}}
+/* One standard for every surface, the same here and in index.html. Check changes against it by measuring, not by eye.
+   Surfaces: --panel, a --line outline and --shadow. No blur, and nothing shows through.
+   Text: 15/22 for anything you read or press, 12/16 for notes beside it. Weights 400, 500 and 600.
+   Sizes: the list and the message box are 50px thick with 40px buttons; every other row is 40px with 32px buttons. Icons are 18px, stroke 2.
+   Corners: --r (panels), --r-row (rows, bubbles), --r-in (things inside them), and round buttons.
+   Color: only the agent's own, on their page. Quiet buttons get --hover under the pointer; the chosen one is filled with --line. */
 :root{--r:24px;--r-row:20px;--r-in:12px;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.1)}
-*{box-sizing:border-box}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 40%,transparent) transparent}
 html,body{height:100%;margin:0;overflow:hidden}
-body{--list:176px;--side:calc(var(--list) + 14px);background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{--list:176px;--side:calc(var(--list) + 14px);background:var(--bg);color:var(--ink);font:15px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 @media (max-width:860px){body{--list:50px}}
 body.closed{--side:0px}
 iframe{position:absolute;inset:0 0 0 var(--side);width:calc(100% - var(--side));height:100%;border:0;visibility:hidden}
 iframe.on{visibility:visible}
 button{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer}
-button:hover{background:var(--line);color:var(--ink)}
-button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
-.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+button:hover{background:var(--hover);color:var(--ink)}
+small,kbd,#tip{font-size:12px;line-height:16px}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
 /* the list of agents, on the left; the ones set aside are at the bottom */
 #side{position:absolute;z-index:2;top:14px;left:14px;bottom:14px;width:var(--list);display:flex;flex-direction:column;padding:4px}
 .closed #side{display:none}
@@ -33,21 +36,21 @@ nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:n
 #dock:empty{visibility:hidden}
 .drag #dock{visibility:visible;min-height:78px}
 nav button{display:flex;align-items:center;gap:10px;flex:none;height:40px;padding:6px;border-radius:var(--r-row);font-weight:500;text-align:left;white-space:nowrap;touch-action:none;-webkit-user-select:none;user-select:none}
-nav b{overflow:hidden;text-overflow:ellipsis}
-nav .wait{color:var(--ink)}
-nav [aria-current]{background:var(--line);color:var(--ink)}
+nav b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}
+nav .wait{color:var(--ink);font-weight:600}
+nav button[aria-current]{background:var(--line);color:var(--ink)}
 .ic{position:relative;flex:none}
 .ic>:first-child,.ghost>*{display:block;width:28px;height:28px}
 .face{display:block;width:28px;height:28px;border-radius:50%;outline:1px solid rgba(128,128,128,.3);outline-offset:-1px}
-span.face{display:grid;place-items:center;background:#5e5e64;color:#fff;font-size:11px;font-weight:600}
-.pair{position:relative}.pair .face{position:absolute;left:0;top:0;width:19px;height:19px}.pair .face+.face{left:9px;top:9px;box-shadow:0 0 0 2px var(--bg)}
+span.face{display:grid;place-items:center;background:#5e5e64;color:#fff;font-size:12px;line-height:16px;font-weight:600}
+.pair{position:relative}.pair .face{position:absolute;left:0;top:0;width:19px;height:19px}.pair .face+.face{left:9px;top:9px;outline:2px solid var(--panel);outline-offset:0}
 #dock button:not([aria-current],:hover) .ic>:first-child{opacity:.6}
-nav i,#open i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--bg);border-radius:50%;background:var(--dot)}
+nav i,#open i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--panel);border-radius:50%;background:var(--bad)}
 #open i{top:1px;right:1px}
 i[hidden]{display:none!important}
 .drag nav.over{border-radius:var(--r-row);background:var(--line)}
 nav .from{opacity:.35}
-nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:var(--edge)}
+nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:var(--ink)}
 .ghost{position:fixed;z-index:9;left:0;top:0;padding:4px;border-radius:50%;pointer-events:none}
 #foot{flex:none;display:flex;gap:2px;margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}
 #foot button,#open{width:40px;height:40px;padding:0;border-radius:50%}
@@ -58,31 +61,33 @@ nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:v
 body:not(.closed) #open{display:none}
 @media (max-width:860px){nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#foot{flex-direction:column}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#err{position:absolute;inset:80px 16px auto;text-align:center;font-size:15px;color:var(--muted)}
-.card{position:absolute;z-index:3;left:calc(var(--side) + 14px);bottom:14px;width:min(290px,calc(100vw - var(--side) - 28px));max-height:calc(100vh - 28px);overflow-y:auto;padding:8px 16px;animation:pop .15s ease-out}
+#err{position:absolute;inset:80px 16px auto;text-align:center;color:var(--muted)}
+.card{position:absolute;z-index:3;left:calc(var(--side) + 14px);bottom:14px;width:min(290px,calc(100vw - var(--side) - 28px));max-height:calc(100vh - 28px);overflow-y:auto;padding:8px;animation:pop .15s ease-out}
+/* a card is a heading and 40px rows */
+.card h2{margin:0;padding:9px 8px;font-size:15px;font-weight:600}
 .closed .card{left:14px}
 .card[hidden]{display:none}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
 #keys dl{margin:0}
-#keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px}
-#keys small{margin-left:6px;font-size:12px;color:var(--muted)}
+#keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;height:40px;padding:0 8px}
+#keys small{margin-left:6px;color:var(--muted)}
 #keys dt{order:2;flex:none;display:flex;gap:4px}
-#keys dd{margin:0}
-kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--line);font:inherit;font-size:12px;font-weight:500;text-align:center;white-space:nowrap}
-#new{padding:12px}
-#new h2{margin:4px 8px 8px;font-size:15px;font-weight:600}
+#keys dd{margin:0;white-space:nowrap}
+kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--line);font-family:inherit;font-weight:500;text-align:center;white-space:nowrap}
 #new label{display:flex;align-items:center;gap:10px;height:40px;padding:0 8px;border-radius:var(--r-row);cursor:pointer}
-#new label:hover{background:var(--line)}
+#new label:hover:not(:has(:disabled)){background:var(--hover)}
 #new label:has(:disabled){opacity:.5;cursor:default}
 #new label span{flex:1}
-#new [type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--edge)}
-#new small{font-size:12px;color:var(--muted)}
+#new [type=checkbox]{appearance:none;-webkit-appearance:none;display:grid;place-items:center;flex:none;width:18px;height:18px;margin:0;border:1px solid var(--muted);border-radius:50%;font:inherit;cursor:inherit}
+#new :checked{border-color:var(--ink);background:var(--ink)}
+#new :checked::before{content:'';width:8px;height:4px;margin-top:-2px;border:solid var(--bg);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+#new :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#new small{color:var(--muted)}
 #who{width:100%;height:40px;margin:8px 0;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-row);background:none;color:var(--ink);font:inherit;outline:none}
-#who:focus{border-color:var(--edge)}
 #who::placeholder{color:var(--muted);opacity:1}
-#new p{margin:0 8px 10px;font-size:12px;color:var(--muted)}
-#new p.bad{color:var(--dot)}
+#new p{margin:0 8px 8px;color:var(--muted)}
+#new p.bad{color:var(--bad)}
 #make{width:100%;height:40px;border-radius:var(--r-row);background:var(--ink);color:var(--bg);font-weight:600}
 #make:hover{background:var(--ink);color:var(--bg)}
 #make:disabled{opacity:.35;cursor:default}
@@ -95,10 +100,10 @@ kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--li
 <div id="foot"><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></div>
 </aside>
 <button type="button" id="open" class="panel" aria-label="Show the list" title="Show the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg><i id="any" hidden></i></button>
-<div id="keys" class="panel card" role="region" aria-label="Keyboard shortcuts" hidden><dl>
+<div id="keys" class="panel card" role="region" aria-label="Keyboard shortcuts" hidden><h2>Shortcuts</h2><dl>
 <div><dt><kbd>Enter</kbd></dt><dd>Send</dd></div>
-<div><dt><kbd>Enter</kbd></dt><dd>Next agent waiting <small>empty box</small></dd></div>
-<div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Switch agent <small>empty box</small></dd></div>
+<div><dt><kbd>Enter</kbd></dt><dd>Next one waiting <small>empty box</small></dd></div>
+<div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Switch chat <small>empty box</small></dd></div>
 <div><dt><kbd>⌘ B</kbd></dt><dd>Show or hide the list</dd></div>
 <div><dt><kbd>Space</kbd></dt><dd>Hold to talk</dd></div>
 <div><dt><kbd>@name</kbd></dt><dd>Message another agent</dd></div>
@@ -223,7 +228,7 @@ function card(id){  // opens it, or closes it if it is open; card() closes both
   else if(was&&hub.active)hub.chat(hub.active)?.enter();
 }
 /* New group: pick agents and people. Messages makes the group once its first message is sent there. */
-const TIP='Messages opens with everyone filled in. Press send there once and the group opens here.';
+const TIP='Messages opens with everyone filled in. Press send once to start the group.';
 function tip(msg){$('tip').textContent=msg||TIP;$('tip').classList.toggle('bad',!!msg)}
 const picked=()=>[...document.querySelectorAll('#pickers :checked')].map(i=>i.value);
 const people=()=>$('who').value.split(',').map(s=>s.trim()).filter(Boolean);
