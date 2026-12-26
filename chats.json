@@ -1,10 +1,10 @@
 {
-  "unified": 8764,
+  "port": 8764,
   "chats": [
-    {"name": "Instinct", "port": 8765, "handle": "", "theme": "scarlet", "icon": "instinct"},
-    {"name": "Pally",    "port": 8766, "handle": "", "theme": "turquoise", "icon": "pally"},
-    {"name": "Poke",     "port": 8767, "handle": "", "theme": "violet", "icon": "poke"},
-    {"name": "Gemini",   "port": 8768, "handle": "", "theme": "blue", "icon": "gemini"},
-    {"name": "Hark",     "port": 8769, "handle": "", "theme": "orange", "icon": "hark"}
+    {"name": "Instinct", "handle": "", "theme": "scarlet", "icon": "instinct"},
+    {"name": "Pally",    "handle": "", "theme": "turquoise", "icon": "pally"},
+    {"name": "Poke",     "handle": "", "theme": "violet", "icon": "poke"},
+    {"name": "Gemini",   "handle": "", "theme": "blue", "icon": "gemini"},
+    {"name": "Hark",     "handle": "", "theme": "orange", "icon": "hark"}
   ]
 }

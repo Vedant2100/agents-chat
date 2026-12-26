@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Agents",
-  "version": "1.9",
+  "version": "1.10",
   "description": "Your iMessage agents in the sidebar, next to any page.",
   "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
     "128": "icon.png"
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmXsApVtigtJAYZ12LHikO8guv2t2XFxM3RdJ2LG2ViDg+VtdWzkATUgVM5pV0cMXMYFRC9wQh3+Mup81ugdYQw2H8JEWSeAZaEvsHhW3MmeHu1L81Nu+5fbWMZhiWHnFp8xvBo2E81nUrnTNujx7pdDnwfRAihA+OPAOVyatUivmMKrOTzJQkj+LjpNrwznWXk5Cd9aGbJp3EYqk3b/zCTam0Ga+7O0ciFq3NkGFLwPKaMUWbQBax4aLvSqBBTlUTgJgYBnQL7HnVVo239GD9t9lUMjg6FHqxtfDy27/JCFHQYzr01dZg6lVCvU0rPPb+WfxU7x9VbfjbqQq1munLwIDAQAB",
@@ -17,7 +20,11 @@
     "unlimitedStorage"
   ],
   "action": {
-    "default_title": "Agents"
+    "default_title": "Agents",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
   },
   "background": {
     "service_worker": "background.js"

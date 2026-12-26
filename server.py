@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local web pages for iMessage conversations (Instinct, Pally, ...).
 
-One process serves every chat listed in chats.json, each on its own port.
+One process serves every chat listed in chats.json, on one page.
 Reads ~/Library/Messages/chat.db (read-only), sends text and files through the
 Messages app via AppleScript, and uses your current macOS wallpaper as the page
 background. Listens on 127.0.0.1 only. No accounts, no cloud, stdlib only.
@@ -389,7 +389,7 @@ class Whisper:
         self._stop()
         exe, missing = whisper_bin(), voice_missing()
         if missing:
-            raise RuntimeError(f"voice typing isn't set up: {missing} (step 4 of Setup in the README)")
+            raise RuntimeError(f"voice typing isn't set up: {missing} (see Voice typing in the README)")
         self.dir = tempfile.mkdtemp(prefix="chatvoice-")
         self.sock = os.path.join(self.dir, "w.sock")
         # The wrapper stops whisper when our end of stdin closes, even if this process is killed.
@@ -553,13 +553,21 @@ def save_private(path, data):
     os.replace(tmp, path)
 
 
+def queue_path(cfg, name):
+    """Until 1.10 each chat had its own port, and its queue was saved under that number."""
+    old = cfg.get("port") or {"instinct": 8765, "pally": 8766, "poke": 8767, "gemini": 8768, "hark": 8769}.get(name)
+    was, now = (os.path.join(STATE_DIR, f"queue-{k}.json") for k in (old, name))
+    if old and os.path.isfile(was) and not os.path.exists(now):
+        os.rename(was, now)
+    return now
+
+
 class Chat:
     group = False
 
     def __init__(self, cfg):
         self.name = cfg["name"]
-        self.id = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")  # used in the unified page's URLs
-        self.port = int(cfg["port"])
+        self.id = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")  # used in the page's URLs
         self.handle = (cfg.get("handle") or "").strip()
         self.theme = re.sub(r"[^a-z0-9-]", "", (cfg.get("theme") or "").lower())
         self.icon = re.sub(r"[^a-z0-9-]", "", (cfg.get("icon") or "").lower())
@@ -568,7 +576,7 @@ class Chat:
         self.lock = threading.Lock()   # held while sending
         self.sent_mark = None          # newest message id just before our last send, until that send shows up
         self.qlock = threading.Lock()  # guards queue
-        self.qpath = os.path.join(STATE_DIR, f"queue-{self.port}.json")
+        self.qpath = queue_path(cfg, self.id)
         self.queue = []
         try:
             with open(self.qpath) as f:
@@ -694,11 +702,11 @@ class Chat:
 
 
 class Group(Chat):
-    """A real iMessage group made from the unified page. It has no port or queue: agents may answer only when named."""
+    """A real iMessage group made from the page. It has no queue: agents may answer only when named."""
     group = True
 
     def __init__(self, members, guid=None):
-        super().__init__({"name": ", ".join(m["name"] for m in members), "port": 0, "theme": "many"})
+        super().__init__({"name": ", ".join(m["name"] for m in members), "theme": "many"})
         self.members = members  # [{"name", "handle", "id": the agent's id, or "" for a person}]
         self.guid = guid        # known once the group exists, so it is still found after people join or leave
         self.by_key = {norm(m["handle"]): m for m in members}
@@ -729,7 +737,7 @@ class Group(Chat):
 
 
 class Groups:
-    """The groups in the unified page, kept in groups.json."""
+    """The groups in the page, kept in groups.json."""
 
     def __init__(self, agents):
         self.agents = agents
@@ -793,8 +801,8 @@ class Groups:
             self.save()
 
 
-def make_handler(port, only=None, chats=(), groups=None):
-    """Handler for one chat's own port (only), or for the unified page, which serves each of chats under /c/<id>/."""
+def make_handler(port, chats, groups):
+    """The page with every chat at /, and each chat under /c/<id>/."""
     origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
     hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
     by_id = {c.id: c for c in chats}
@@ -843,9 +851,7 @@ def make_handler(port, only=None, chats=(), groups=None):
             self.wfile.write(b)
 
         def _route(self, path):
-            """(chat, path within that chat). The chat is None for the unified page itself."""
-            if only:
-                return only, path
+            """(chat, path within that chat). The chat is None for the page itself."""
             m = re.match(r"/c/([a-z0-9-]+)(/.*)$", path)
             return (by_id.get(m[1]) or groups.all.get(m[1]), m[2]) if m else (None, path)
 
@@ -878,7 +884,7 @@ def make_handler(port, only=None, chats=(), groups=None):
             if path == "/":
                 attrs = f' data-theme="{ch.theme}"' if ch.theme else ""
                 attrs += " data-group" if ch.group else ""
-                return self._page("index.html", attrs + ("" if only else f' data-hub="{ch.id}"'))
+                return self._page("index.html", attrs + f' data-hub="{ch.id}"')
             if path in ("/icon.svg", "/icon.png"):
                 p = os.path.join(HERE, "icons", ch.icon + path[5:])
                 if not ch.icon or not os.path.isfile(p):
@@ -926,7 +932,7 @@ def make_handler(port, only=None, chats=(), groups=None):
             u = urlparse(self.path)
             ch, path = self._route(u.path)
             self.ch = ch
-            if not ch and u.path == "/api/groups" and groups:
+            if not ch and u.path == "/api/groups":
                 try:
                     d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 100_000)))
                     g, err = groups.make([str(a) for a in d["agents"]], [str(p) for p in d["people"]])
@@ -1034,47 +1040,27 @@ def make_handler(port, only=None, chats=(), groups=None):
 
 
 def load_config():
-    path = os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))
-    if os.environ.get("INSTINCT_NAME") or os.environ.get("INSTINCT_PORT"):
-        return {"chats": [{"name": os.environ.get("INSTINCT_NAME", "Instinct"),
-                           "port": int(os.environ.get("INSTINCT_PORT", "8765")),
-                           "handle": os.environ.get("INSTINCT_HANDLE", "")}]}
-    with open(path) as f:
+    with open(os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))) as f:
         return json.load(f)
 
 
 def main():
-    servers, chats = [], []
     config = load_config()
-    for cfg in config["chats"]:
-        ch = Chat(cfg)
-        ch.load()
-        try:
-            srv = ThreadingHTTPServer(("127.0.0.1", ch.port), make_handler(ch.port, ch))
-        except OSError as e:
-            print(f"{ch.name}: port {ch.port} unavailable ({e}); skipping")
-            continue
-        servers.append(srv)
-        chats.append(ch)
-        threading.Thread(target=ch.run_queue, daemon=True).start()
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
-        print(f"{ch.name} running at http://127.0.0.1:{ch.port}" + (f"  (note: {ch.error})" if ch.error else ""))
-    if chats and config.get("unified"):
-        port = int(config["unified"])
-        try:
-            srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(port, chats=chats, groups=Groups(chats)))
-            servers.append(srv)
-            threading.Thread(target=srv.serve_forever, daemon=True).start()
-            print(f"All chats at http://127.0.0.1:{port}")
-        except OSError as e:
-            print(f"All chats: port {port} unavailable ({e}); skipping")
-    if not servers:
-        print("No chat servers started.")
+    port = int(config.get("port") or config.get("unified") or 8764)
+    try:  # first, so a second copy stops here and never sends from the queues
+        srv = ThreadingHTTPServer(("127.0.0.1", port), None)
+    except OSError as e:
+        print(f"Port {port} is unavailable ({e}).")
         return 1
-    sys.stdout.flush()
+    chats = [Chat(cfg) for cfg in config["chats"]]
+    for ch in chats:
+        ch.load()
+        threading.Thread(target=ch.run_queue, daemon=True).start()
+        print(ch.name + (f"  (note: {ch.error})" if ch.error else ""))
+    srv.RequestHandlerClass = make_handler(port, chats, Groups(chats))
+    print(f"Running at http://127.0.0.1:{port}", flush=True)
     try:
-        while True:
-            time.sleep(3600)
+        srv.serve_forever()
     except KeyboardInterrupt:
         pass
     return 0

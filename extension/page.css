@@ -24,16 +24,18 @@ section button{height:32px;padding:0 14px}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .site{left:var(--left);width:calc(100% - var(--left))}
 #down{display:grid;place-content:center;justify-items:center;gap:14px;height:100%}
-/* notes: one fills the page; moving between them is in the corner */
+/* notes: pages side by side, the titles first; moving between them is also in the corner */
 .quiet{display:grid;place-items:center;width:32px;height:32px;padding:0;background:none;color:var(--muted);font-weight:500}
 .quiet:hover:not(:disabled){background:var(--hover);color:var(--ink)}
 .quiet:disabled{opacity:.35;cursor:default}
 .quiet svg{width:18px;height:18px}
-.notes{overflow-y:auto;scrollbar-width:thin}
-html:has(>.notes){scroll-padding-bottom:68px}  /* the line being typed stays above the corner */
-#notes{height:100%}
-article{display:none;min-height:100%;padding:18px 16px 68px;cursor:text}
-article.on{display:block}
+#notes{display:flex;height:100%;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+#home,article{flex:none;width:100%;height:100%;overflow:hidden auto;scroll-snap-align:start;scroll-snap-stop:always;scrollbar-width:thin}
+article{padding:18px 16px 68px;scroll-padding-bottom:68px;cursor:text}  /* the line being typed stays above the corner */
+#home{padding:9px 8px 68px}
+#home button{display:block;width:100%;padding:0 8px;border-radius:12px;overflow:hidden;background:none;color:var(--ink);font-weight:500;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+#home button:hover{background:var(--hover)}
+#home button:focus{outline:0;background:var(--line)}
 textarea{display:block;width:100%;min-height:22px;padding:0;border:0;outline:0;background:none;color:inherit;font:inherit;resize:none;overflow:hidden;field-sizing:content}
 textarea::placeholder{color:var(--muted);opacity:1}
 .pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -44,6 +46,6 @@ figure .quiet{position:absolute;top:4px;right:4px;background:var(--panel);color:
 figure:is(:hover,:focus-within) .quiet{opacity:1}
 a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:12px}
 #bar{position:fixed;right:14px;bottom:14px;display:flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:var(--shadow)}
-#at{padding:0 4px;color:var(--muted);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+#at{width:auto;padding:0 8px;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
 #undo{width:auto;padding:0 12px;color:var(--ink)}
 #err{padding:14px 16px 0;color:var(--bad)}
