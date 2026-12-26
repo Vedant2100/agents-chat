@@ -42,11 +42,9 @@ Agents set aside still get messages and show their red dot, but the arrows, empt
 The layout is kept per browser, and separately in the Mac app.
 
 ## Mac app
-`mac/build.sh <folder>` builds `Agents.app`: the page above plus tabs for the real chatgpt.com, claude.ai and muse.ai.
+`mac/build.sh <folder>` builds `Agents.app`: the page above in its own window, with a count on the Dock icon.
 
-- The app adds no scripts to those sites and reads nothing from them. The title bar shows the address of the site on screen.
-- **`@chatgpt …`** and **`@claude …`** open a new chat there with the text (up to 6,000 characters). ChatGPT may send it by itself.
-- **⌃Tab** switches tabs from anywhere in the app; **⌥⌘A** shows or hides it from anywhere on the Mac. `@all` means the agents only.
+- **⌥⌘A** shows or hides it from anywhere on the Mac.
 - Rebuilding changes the app's signature, so macOS asks for the microphone again.
 
 ## Ideas

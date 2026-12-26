@@ -403,7 +403,7 @@ function parseTo(v){
   let m,ids=[],rest=v.trimStart();
   while(m=rest.match(/^@([\p{L}\p{N}-]+)(?=$|[\s,:])[\s,:]*/u)){
     const id=m[1].toLowerCase();
-    if(id==='all')ids.push(...hub.ids.filter(i=>hub.bar.includes(i)));else if(hub.ids.includes(id)||hub.sites.includes(id))ids.push(id);else break;
+    if(id==='all')ids.push(...hub.ids.filter(i=>hub.bar.includes(i)));else if(hub.ids.includes(id))ids.push(id);else break;
     rest=rest.slice(m[0].length);
   }
   return ids.length?{ids:[...new Set(ids)],text:rest.trim()}:null;
@@ -412,7 +412,7 @@ function say(msg){$('to').hidden=!msg;$('to').querySelector('p').textContent=msg
 function showTo(){
   if(!hub)return;
   clearTimeout(sayTimer);to=parseTo(t.value);
-  const hint=/^\s*@\S*$/.test(t.value)&&!to,others=[...hub.ids,...hub.sites].filter(i=>i!==myId).map(i=>'@'+i);
+  const hint=/^\s*@\S*$/.test(t.value)&&!to,others=hub.ids.filter(i=>i!==myId).map(i=>'@'+i);
   $('to').hidden=!to&&!hint;
   $('to').querySelector('p').textContent=to?'To '+names(to.ids):hint?others.join(', ')+' or @all, then your message':'';
   const f=document.querySelector('footer');
@@ -421,8 +421,7 @@ function showTo(){
   showMode();
 }
 async function sendTo(force){
-  const site=i=>hub.sites.includes(i),text=to.text,files=[...pending];
-  const ids=[...to.ids.filter(i=>!site(i)),...to.ids.filter(site)];  // sites last: opening one leaves this chat
+  const {ids,text}=to,files=[...pending];
   if(busy||recState!=='idle')return;
   if(!text&&!files.length&&!quote){  // just a name: go to that agent
     if(ids.length>1)return say('Type a message after the names');
@@ -432,13 +431,6 @@ async function sendTo(force){
   const sent=[],queued=[],failed=[];let why='';
   for(const id of ids){
     try{
-      if(site(id)){  // a real site: open it with the message filled in
-        if(files.length)throw new Error('add files on the site itself');
-        if(hub.noLink(id))throw new Error('open its tab and type there');
-        const q=quote?`From ${hub.name(myId)}:\n“${quote}”`+(text?'\n\n'+text:''):text;
-        if(q.length>6000)throw new Error('too long to pass on; paste it there instead');
-        hub.ask(id,q);sent.push(id);continue;
-      }
       const c=hub.chat(id);if(!c)throw new Error('that chat is still loading');
       for(const p of files){if(!(p.sent??=new Set()).has(id)){await c.upload(p);p.sent.add(id)}}
       const msg=!quote||id===myId?withQuote(text):`From ${hub.name(myId)}:\n“${quote}”`+(text?'\n\n'+text:'');
