@@ -6,73 +6,80 @@
 <title>Chats</title>
 <link rel="icon" id="fav">
 <style>
-:root{--bg:#fff;--glass:rgba(255,255,255,.72);--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--edge:#1f6feb;--dot:#e5342b;--card:#fff;--on:#fff;--key:#f1f1f4}
-@media (prefers-color-scheme:dark){:root{--bg:#151515;--glass:rgba(40,40,44,.92);--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--edge:#6aa1ff;--dot:#ff453a;--card:#222225;--on:#3a3a40;--key:#333338}}
+:root{--bg:#fff;--panel:rgba(255,255,255,.9);--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--edge:#1f6feb;--dot:#e5342b}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--panel:rgba(40,40,44,.92);--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--edge:#6aa1ff;--dot:#ff453a}}
+/* One standard for every surface, the same here and in index.html:
+   --panel, a --line outline and --shadow for anything that sits above the page; corners --r (panels), --r-row (rows, bubbles),
+   --r-in (things inside them), and round buttons. Quiet buttons have no fill until hovered. Text is 15, 13 or 12px. */
+:root{--r:24px;--r-row:20px;--r-in:12px;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.1)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--bg);color:var(--ink);font:14px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}
+body{--list:168px;--side:calc(var(--list) + 20px);background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+@media (max-width:860px){body{--list:46px}}
+body.closed{--side:0px}
+iframe{position:absolute;inset:0;width:calc(100% - var(--side));height:100%;border:0;visibility:hidden}
 iframe.on{visibility:visible}
-nav{position:absolute;z-index:1;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:23px;background:var(--glass);box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.10);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-nav:empty{display:none}
-nav button{display:flex;align-items:center;gap:8px;height:36px;padding:4px 13px 4px 4px;border:0;border-radius:18px;background:none;color:var(--muted);font:inherit;font-weight:500;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
-nav button:hover,nav .wait{color:var(--ink)}
-nav button:hover:not([aria-current]){background:var(--line)}
-nav button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
-nav [aria-current]{color:var(--ink);background:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+button{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer}
+button:hover{background:var(--line);color:var(--ink)}
+button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+/* the list of agents, on the right; the ones set aside are at the bottom */
+#side{position:absolute;z-index:2;top:10px;right:10px;bottom:14px;width:var(--list);display:flex;flex-direction:column;padding:4px}
+.closed #side{display:none}
+nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:none}
+#nav{flex:0 1 auto}
+#dock{flex:0 1 auto;margin-top:auto;padding-top:5px;border-top:1px solid var(--line)}
+#dock:empty{visibility:hidden}
+.drag #dock{visibility:visible;min-height:78px}
+nav button{display:flex;align-items:center;gap:10px;flex:none;height:36px;padding:4px;border-radius:var(--r-row);font-weight:500;text-align:left;white-space:nowrap;touch-action:none;-webkit-user-select:none;user-select:none}
+nav .wait{color:var(--ink)}
+nav [aria-current]{background:var(--line);color:var(--ink)}
 .ic{position:relative;flex:none}
-nav svg{width:28px;height:28px;border-radius:50%;display:block}
-.site #kb,.site #keys{display:none}
-#keys [hidden]{display:none}
-nav img{width:28px;height:28px;border-radius:50%;display:block}
-nav i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--bg);border-radius:50%;background:var(--dot)}
-nav i[hidden]{display:none}
-/* agents set aside: a column on the right, there only when something is in it or being dragged */
-#dock{top:50%;left:auto;right:12px;transform:translateY(-50%);flex-direction:column;width:46px;max-height:calc(100vh - 140px);min-height:46px;padding:4px}
-#dock button{height:36px;padding:4px}
-#dock b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ic>:first-child,.ghost>*{display:block;width:28px;height:28px;border-radius:50%;outline:1px solid rgba(128,128,128,.3);outline-offset:-1px}
 #dock button:not([aria-current],:hover) .ic>:first-child{opacity:.6}
-.drag #dock{display:flex;min-height:110px;border:1.5px dashed var(--muted)}
-.drag nav.over{border-color:var(--edge);box-shadow:0 0 0 3px color-mix(in srgb,var(--edge) 30%,transparent)}
-.docked iframe{width:calc(100% - 64px)}
-.docked #nav{left:calc(50% - 32px)}
-nav button{touch-action:none;-webkit-user-select:none;user-select:none}
+nav i,#open i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--bg);border-radius:50%;background:var(--dot)}
+#open i{top:1px;right:1px}
+i[hidden]{display:none!important}
+.drag nav.over{border-radius:var(--r-row);background:var(--line)}
 nav .from{opacity:.35}
-nav hr{flex:none;align-self:stretch;width:2px;margin:4px 0;border:0;border-radius:1px;background:var(--edge)}
-#dock hr{width:auto;height:2px;margin:0 4px}
-.ghost{position:fixed;z-index:9;left:0;top:0;width:36px;height:36px;padding:4px;border:0;border-radius:50%;background:var(--on);box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
-.ghost img,.ghost svg{width:28px;height:28px;border-radius:50%;display:block}
-.ic>:first-child,.ghost>*{outline:1px solid rgba(128,128,128,.3);outline-offset:-1px}
+nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:var(--edge)}
+.ghost{position:fixed;z-index:9;left:0;top:0;padding:4px;border-radius:50%;pointer-events:none}
+#foot{flex:none;display:flex;gap:2px;justify-content:flex-end;margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}
+#foot button,#open{width:36px;height:36px;padding:0;border-radius:50%}
+#foot svg,#open svg{width:18px;height:18px;display:block;margin:auto}
+#kb[aria-expanded=true]{background:var(--line);color:var(--ink)}
+#open{position:absolute;z-index:2;top:10px;right:10px;width:46px;height:46px}
+body:not(.closed) #open{display:none}
+@media (max-width:860px){nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#foot{flex-direction:column}}
+.site #kb,.site #keys{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#err{position:absolute;inset:80px 16px auto;text-align:center;color:var(--muted)}
-@media (max-width:660px){nav button{padding:4px 6px}nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media (max-width:960px){.app nav button{padding:4px 6px}.app nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-#kb{position:absolute;z-index:3;top:10px;right:12px;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);color:var(--muted);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.10)}
-#kb:hover,#kb[aria-expanded=true]{color:var(--ink)}
-#kb:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
-#kb svg{width:20px;height:20px;display:block;margin:auto}
-#keys{position:absolute;z-index:2;top:64px;right:12px;width:min(300px,calc(100vw - 32px));max-height:calc(100vh - 74px);overflow-y:auto;padding:8px 16px;border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.28);animation:pop .12s ease-out}
-#keys[hidden]{display:none}
-@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+#err{position:absolute;inset:80px 16px auto;text-align:center;font-size:15px;color:var(--muted)}
+#keys{position:absolute;z-index:3;right:calc(var(--side) + 2px);bottom:14px;width:min(290px,calc(100vw - var(--side) - 14px));max-height:calc(100vh - 28px);overflow-y:auto;padding:8px 16px;animation:pop .15s ease-out}
+.closed #keys{right:10px}
+#keys [hidden],#keys[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){#keys{animation:none}}
 #keys dl{margin:0}
 #keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px}
 #keys small{margin-left:6px;font-size:12px;color:var(--muted)}
 #keys dt{order:2;flex:none;display:flex;gap:4px}
 #keys dd{margin:0}
-kbd{min-width:24px;padding:3px 7px;border-radius:7px;background:var(--key);font:inherit;font-size:12px;font-weight:600;text-align:center;white-space:nowrap}
+kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--line);font:inherit;font-size:12px;font-weight:500;text-align:center;white-space:nowrap}
 </style>
 </head>
 <body>
+<aside id="side" class="panel" aria-label="Agents">
 <nav id="nav" aria-label="Agents"></nav>
 <nav id="dock" aria-label="Set aside"></nav>
-<button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button>
-<div id="keys" role="region" aria-label="Keyboard shortcuts" hidden><dl>
+<div id="foot"><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M15 5v14"/></svg></button></div>
+</aside>
+<button type="button" id="open" class="panel" aria-label="Show the list" title="Show the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M15 5v14"/></svg><i id="any" hidden></i></button>
+<div id="keys" class="panel" role="region" aria-label="Keyboard shortcuts" hidden><dl>
 <div><dt><kbd>Enter</kbd></dt><dd>Send</dd></div>
 <div><dt><kbd>Enter</kbd></dt><dd>Next agent waiting <small>empty box</small></dd></div>
-<div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Switch agent <small>empty box</small></dd></div>
+<div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Switch agent <small>empty box</small></dd></div>
 <div id="anywhere" hidden><dt><kbd>⌃ Tab</kbd></dt><dd>Switch from any tab</dd></div>
-<div><dt><kbd>Drag right</kbd></dt><dd>Set an agent aside</dd></div>
+<div><dt><kbd>⌘ B</kbd></dt><dd>Show or hide the list</dd></div>
 <div><dt><kbd>Space</kbd></dt><dd>Hold to talk</dd></div>
 <div><dt><kbd>@name</kbd></dt><dd>Message another agent</dd></div>
 </dl></div>
@@ -82,7 +89,7 @@ kbd{min-width:24px;padding:3px 7px;border-radius:7px;background:var(--key);font:
    The frames call window.hub; this page calls each frame's window.chat. */
 const $=id=>document.getElementById(id);
 const tabs=new Map();  // id -> {name, theme, btn, dot, sr, frame, waiting}; the real sites have no frame
-/* In the Mac app (mac/App.swift), three more tabs show the real sites. The app draws them below this bar;
+/* In the Mac app (mac/App.swift), three more tabs show the real sites. The app draws them to the left of this list;
    this page only says which one to show, or which question to open it with. */
 const app=window.webkit?.messageHandlers?.agents;
 const SITES=[  // each mark is the site's own icon; noLink: no known way to open it with a question
@@ -108,8 +115,8 @@ const hub=window.hub={
     try{localStorage.setItem('agent',id)}catch(e){}
     hub.title();hub.chat(id)?.enter();
   },
-  arrow(e){  // left and right go to the agent beside this one
-    const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+  arrow(e){  // up and down (or left and right) go to the agent beside this one
+    const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
     if(!d||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey)return;
     e.preventDefault();if(!e.repeat)hub.step(d);
   },
@@ -123,21 +130,22 @@ const hub=window.hub={
     const x=tabs.get(id);if(x.waiting===on)return;
     x.waiting=on;x.dot.hidden=!on;x.btn.classList.toggle('wait',on);x.sr.textContent=on?', waiting on you':'';hub.title();
   },
-  title(){const n=hub.bar.filter(id=>tabs.get(id).waiting).length;document.title=(n?`(${n}) `:'')+(hub.active?hub.name(hub.active):'Chats')},
-  key(e){  // ⌘/ and Escape for the shortcuts card; true if handled
+  toggle(){showKeys(false);const on=document.body.classList.toggle('closed');try{localStorage.setItem('closed',on?'1':'')}catch(e){}room();hub.active&&hub.chat(hub.active)?.enter()},
+  title(){const n=hub.bar.filter(id=>tabs.get(id).waiting).length;$('any').hidden=!n;document.title=(n?`(${n}) `:'')+(hub.active?hub.name(hub.active):'Chats')},
+  key(e){  // ⌘B for the list, ⌘/ and Escape for the shortcuts card; true if handled
+    if(e.key.toLowerCase()==='b'&&(e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey){e.preventDefault();if(!e.repeat)hub.toggle();return true}
     if(e.key==='/'&&(e.metaKey||e.ctrlKey)){e.preventDefault();showKeys($('keys').hidden);return true}
     if(e.key==='Escape'&&!$('keys').hidden){e.preventDefault();showKeys(false);return true}
     return false;
   }
 };
-/* Setting agents aside: drag one to the right edge, or right-click it. Drag or right-click it again to bring it back.
-   Dragging within the bar reorders it. */
+/* Setting agents aside: drag one to the bottom of the list, or right-click it. Drag or right-click it again to bring it back.
+   Dragging within the list reorders it. */
 function layout(save=true){
   for(const [box,ids] of [['nav',hub.bar],['dock',hub.dock]])for(const id of ids){
-    const b=tabs.get(id).btn;$(box).append(b);box==='dock'?b.title=hub.name(id):b.removeAttribute('title');
+    const b=tabs.get(id).btn;$(box).append(b);b.title=hub.name(id);
   }
-  document.body.classList.toggle('docked',hub.dock.length>0);
-  app?.postMessage({dock:hub.dock.length?'1':''});
+  room();
   if(save)try{localStorage.setItem('layout',JSON.stringify({bar:hub.bar,dock:hub.dock}))}catch(e){}
   hub.title();
 }
@@ -156,7 +164,6 @@ function draggable(id,btn){
     if(!ghost){from=null;return}
     ghost.remove();line.remove();ghost=from=null;btn.classList.remove('from');
     document.body.classList.remove('drag');for(const n of ['nav','dock'])$(n).classList.remove('over');
-    if(!hub.dock.length)app?.postMessage({dock:''});
     if(drop&&spot)move(id,spot.to,spot.before);
     spot=null;hub.chat(hub.active)?.enter();
   };
@@ -167,14 +174,14 @@ function draggable(id,btn){
     if(!ghost){
       if(Math.hypot(e.clientX-from.x,e.clientY-from.y)<6)return;
       dragged=true;showKeys(false);
-      ghost=document.createElement('div');ghost.className='ghost';ghost.append(btn.querySelector('.ic>:first-child').cloneNode(true));
-      document.body.append(ghost);btn.classList.add('from');document.body.classList.add('drag');app?.postMessage({dock:'1'});
+      ghost=document.createElement('div');ghost.className='ghost panel';ghost.append(btn.querySelector('.ic>:first-child').cloneNode(true));
+      document.body.append(ghost);btn.classList.add('from');document.body.classList.add('drag');
     }
     ghost.style.transform=`translate(${e.clientX-18}px,${e.clientY-18}px)`;
-    const to=e.clientX>innerWidth-90&&e.clientY>58?'dock':e.clientY<80?'bar':null,box=to&&$(to==='bar'?'nav':'dock');
+    const to=e.clientX<$('side').getBoundingClientRect().left-30?null:e.clientY>$('dock').getBoundingClientRect().top?'dock':'bar',box=to&&$(to==='bar'?'nav':'dock');
     for(const n of ['nav','dock'])$(n).classList.toggle('over',box===$(n));
     if(!to){spot=null;line.remove();return}
-    const next=hub[to].find(k=>{const r=tabs.get(k).btn.getBoundingClientRect();return to==='bar'?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2});
+    const next=hub[to].find(k=>{const r=tabs.get(k).btn.getBoundingClientRect();return e.clientY<r.top+r.height/2});
     spot={to,before:next};box.insertBefore(line,next?tabs.get(next).btn:null);
   });
   btn.addEventListener('pointerup',()=>end(true));
@@ -190,6 +197,14 @@ function showKeys(on){
   if(on){window.focus();$('kb').focus({focusVisible:false})}
   else if(was&&hub.active)hub.chat(hub.active)?.enter();
 }
+$('close').onclick=$('open').onclick=()=>hub.toggle();
+/* tell the Mac app how much room the list takes, so the real sites fill the rest */
+let told=null;
+function room(){
+  const w=document.body.classList.contains('closed')?0:innerWidth-$('side').getBoundingClientRect().left+10;
+  if(app&&w!==told)app.postMessage({room:String(told=w)});
+}
+addEventListener('resize',room);
 $('kb').onclick=()=>showKeys($('keys').hidden);
 addEventListener('blur',()=>{$('keys').hidden=true;$('kb').setAttribute('aria-expanded','false')});
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#keys,#kb'))showKeys(false)});
@@ -213,7 +228,6 @@ async function start(){
     tabs.set(c.id,{...c,btn,dot,sr,frame,waiting:false});
   });
   if(app){
-    document.body.classList.add('app');
     for(const s of SITES){
       const btn=document.createElement('button'),b=document.createElement('b'),ic=document.createElement('span');
       ic.className='ic';b.textContent=s.name;btn.type='button';
@@ -223,6 +237,7 @@ async function start(){
     }
     hub.sites=SITES.map(s=>s.id);$('anywhere').hidden=false;
   }
+  try{document.body.classList.toggle('closed',!!localStorage.getItem('closed'))}catch(e){}
   let saved;try{saved=JSON.parse(localStorage.getItem('layout'))}catch(e){}
   const known=l=>Array.isArray(l)?[...new Set(l)].filter(k=>tabs.has(k)):[];
   hub.dock=known(saved?.dock);hub.bar=known(saved?.bar).filter(k=>!hub.dock.includes(k));

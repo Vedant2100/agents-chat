@@ -18,8 +18,6 @@ let sites = [
     Site(id: "muse", home: "https://muse.ai/", new: nil,
          hosts: ["muse.ai", "meta.ai", "meta.com", "facebook.com"]),
 ]
-let barHeight: CGFloat = 58
-let dockWidth: CGFloat = 64
 
 func belongs(_ url: URL?, to hosts: [String]) -> Bool {
     guard let h = url?.host?.lowercased() else { return false }
@@ -36,7 +34,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     var window: NSWindow!
     var hub: WKWebView!
     var pages: [String: WKWebView] = [:]  // made the first time each site is opened
-    var docked = false  // the page is showing its column of set-aside agents on the right
+    var room: CGFloat = 0  // how much of the right side the page's list of agents takes; 0 when it is hidden
     var shown = ""  // the site on screen, or "" for the agents
     var popups: [WKWebView: NSWindow] = [:]  // sign-in windows
     var watch: [NSKeyValueObservation] = []
@@ -68,6 +66,13 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
             self?.updateTitle()
         })
         buildMenu()
+        // ⌘B always means the list, even where a site would use it for bold
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self, e.window === self.window, e.charactersIgnoringModifiers?.lowercased() == "b",
+                  e.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .command else { return e }
+            if !e.isARepeat { self.toggleList() }
+            return nil
+        }
         registerHotKey()
         showWindow()
     }
@@ -106,8 +111,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
             }
         } else if let id = body["show"] {
             show(id)
-        } else if let on = body["dock"] {
-            docked = !on.isEmpty
+        } else if let w = body["room"].flatMap(Double.init), w >= 0, w < 600 {
+            room = w
             for w in pages.values { place(w) }
         }
     }
@@ -126,7 +131,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
     func place(_ w: WKWebView) {
         let b = window.contentView!.bounds
-        w.frame = NSRect(x: 0, y: 0, width: b.width - (docked ? dockWidth : 0), height: b.height - barHeight)
+        w.frame = NSRect(x: 0, y: 0, width: max(b.width - room, 100), height: b.height)
     }
 
     func show(_ id: String) {
@@ -143,6 +148,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
 
     @objc func nextTab() { hub.evaluateJavaScript("hub.step(1)") }
     @objc func previousTab() { hub.evaluateJavaScript("hub.step(-1)") }
+    @objc func toggleList() { hub.evaluateJavaScript("hub.toggle()") }
     @objc func reload() { (shown.isEmpty ? hub : pages[shown])?.reload() }
     @objc func back() { (shown.isEmpty ? nil : pages[shown])?.goBack() }
 
@@ -268,7 +274,8 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
                       item("Cut", #selector(NSText.cut(_:)), "x"), item("Copy", #selector(NSText.copy(_:)), "c"),
                       item("Paste", #selector(NSText.paste(_:)), "v"), item("Select All", #selector(NSText.selectAll(_:)), "a")])
         menu("View", [item("Next Tab", #selector(nextTab), "\t", .control, own: true),
-                      item("Previous Tab", #selector(previousTab), "\u{19}", [.control, .shift], own: true), .separator(),
+                      item("Previous Tab", #selector(previousTab), "\u{19}", [.control, .shift], own: true),
+                      item("Show or Hide the List", #selector(toggleList), "b", own: true), .separator(),
                       item("Back", #selector(back), "[", own: true), item("Reload", #selector(reload), "r", own: true)])
         menu("Window", [item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
                         item("Close", #selector(NSWindow.performClose(_:)), "w")])
