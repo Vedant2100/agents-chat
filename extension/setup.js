@@ -6,12 +6,16 @@ const get=async p=>(await fetch(HOME+p,{cache:'no-store'})).json();
 async function chats(){
   let list;
   try{list=(await get('api/chats')).chats.filter(c=>!c.members)}
-  catch(e){say('server','bad','Not running','In the agents-chat folder, double-click Start Chats and keep its window open.');return say('messages','','Waiting')}
+  catch(e){say('server','bad','Not running','In the agents-chat folder, double-click Start Chats and keep its window open.');say('voice','','Waiting');return say('messages','','Waiting')}
   say('server','ok','Running');
   try{
     const all=await Promise.all(list.map(async c=>({name:c.name,...await get(`c/${c.id}/api/chat`)}))),bad=all.find(c=>!c.ok);
     bad?say('messages','bad','Needs a fix',bad.error||`${bad.name} wasn't found.`):say('messages','ok','Connected');
   }catch(e){say('messages','bad','No answer')}
+  try{
+    const {missing,error}=await get('api/voice');  // error: chats started before this existed
+    say('voice','',error?'Restart the chats':missing?'Not set up':'Ready',missing?`Optional: ${missing}.`:'');$('voice').querySelector('a').hidden=!missing;
+  }catch(e){}
 }
 const button=$('mic').querySelector('button');
 async function mic(){

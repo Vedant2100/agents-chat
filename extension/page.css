@@ -17,6 +17,7 @@ section div{display:flex;align-items:center;justify-content:space-between;gap:16
 section [role=status]{color:var(--muted)}
 [data-is=bad] [role=status]{color:var(--bad)}
 section p{padding-bottom:9px;color:var(--muted)}
+section a{display:inline-block;padding-bottom:9px;color:var(--ink)}
 section button{height:32px;padding:0 14px}
 #go{width:100%;margin-top:8px}
 /* sidebar */
