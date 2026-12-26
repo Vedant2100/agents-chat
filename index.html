@@ -507,6 +507,7 @@ async function startRec(held){
     rec.start(250);runLiveSoon=()=>runLive(live,chunks,rec.mimeType);
   }catch(e){
     if(stream)stream.getTracks().forEach(x=>x.stop());
+    if(e.name==='NotAllowedError')hub?.noMic?.();
     return setVoice('idle',e.name==='NotAllowedError'?'Microphone access is blocked. Allow it for this page and in System Settings > Privacy & Security > Microphone.':'Couldn\'t start the microphone: '+e.message,true);
   }
   const t0=Date.now();

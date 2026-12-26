@@ -58,9 +58,11 @@ the sidebar uses that. It works in Chrome, Brave and other Chromium browsers wit
 1. Open the browser's extensions page (`brave://extensions` or `chrome://extensions`) and turn on **Developer mode**.
 2. Click **Load unpacked** and pick the `extension` folder. Click its icon to open or close the sidebar.
 
+The first time you talk in the sidebar, a tab opens to ask for the microphone.
+
 Those sites tell browsers not to show them inside another page. The extension lifts that for the sidebar only, by removing two of their
-security headers there (`X-Frame-Options` and `Content-Security-Policy`); tabs keep both. That needs access to those three sites and no others,
-and the extension reads nothing from them.
+security headers there (`X-Frame-Options` and `Content-Security-Policy`); tabs keep both. That needs access to those three sites,
+and the extension reads nothing from them. Its access to the chat page is what lets the sidebar and the tab share one list order.
 
 ## Mac app
 `mac/build.sh <folder>` builds `Agents.app`: the page above in its own window, with a count on the Dock icon.
