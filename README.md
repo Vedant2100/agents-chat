@@ -43,11 +43,12 @@ Right-click the extension's icon and choose **Options** to see what is missing. 
 set `"handle"` to its number or email, then restart the chats.
 
 ## Good to know
-- A red dot means an agent asked you something. **⌘/** shows the shortcuts.
+- A red dot means an agent asked you something. **⌘/** shows the shortcuts and the light or dark setting.
 - Enter waits for the agent to reply before sending your next message. **⌘Enter** sends now.
 - Drag the list to reorder it. Right-click something to set it aside.
 - On any page, highlight text, right-click and choose **Ask an agent**.
-- Notes live in the extension. **Removing it deletes them.**
+- The arrow at the bottom of the list exports the open chat as a file. The one in the notes exports them all.
+- Notes live in the extension. **Removing it deletes them**, so export them first.
 
 ## Privacy
 The chats are served to this Mac only, with no account or cloud. To show ChatGPT, Claude and Muse in the sidebar, the extension removes two

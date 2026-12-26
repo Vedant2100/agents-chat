@@ -251,6 +251,25 @@ def reactions(chat_ids, limit=500):
     return out
 
 
+def export(ch):
+    """The whole conversation as Markdown. Attachments are listed by name."""
+    ms, rx = messages(ch.chat[0], limit=-1), reactions(ch.chat[0], limit=-1)
+    out, day = [f"# {ch.chat[3] or ch.name}", f"{len(ms)} messages, exported {time.strftime('%B %-d, %Y')}"], None
+    for m in ms:
+        t = time.localtime((m["t"] or 0) / 1000)
+        if t[:3] != day:
+            day = t[:3]
+            out.append(time.strftime("## %A, %B %-d, %Y", t))
+        who = "You" if m["me"] else ch.sender(m["h"])["name"] if ch.group else ch.name
+        lines = [f"**{who}**, {time.strftime('%-I:%M %p', t)}" + (" (not sent)" if m["failed"] else "")]
+        lines += [m["text"]] if m["text"] else []
+        lines += [f"[Attachment: {a['name']}]" for a in m["atts"]]
+        if m["id"] in rx:
+            lines.append("Reactions: " + " ".join(r["e"] for r in rx[m["id"]]))
+        out.append("\n\n".join(lines))
+    return "\n\n".join(out) + "\n"
+
+
 def newest_id():
     c = db()
     try:
@@ -908,6 +927,21 @@ def make_handler(port, chats, groups, note=None):
                                        "reactions": reactions(ch.chat[0])})
                 except sqlite3.Error as e:
                     return self._json({"error": "Can't read Messages right now."}, 503)
+            if path == "/api/export":
+                if not self._ready():
+                    return self._json({"error": ch.error}, 503)
+                try:
+                    b = export(ch).encode()
+                except sqlite3.Error:
+                    return self._json({"error": "Can't read Messages right now."}, 503)
+                name = re.sub(r'[\\/:"\x00-\x1f]+', " ", ch.name).strip()[:80] + time.strftime(" %Y-%m-%d.md")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(name)}")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                return self.wfile.write(b)
             if path == "/api/queue":
                 return self._json({"items": ch.queue_list(), "controls": True})
             if path == "/att":

@@ -66,7 +66,7 @@ nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:v
 #foot svg,#open svg{width:18px;height:18px;display:block;margin:auto}
 #foot [aria-expanded=true]{background:var(--line);color:var(--ink)}
 #open{position:absolute;z-index:2;top:14px;left:14px;width:50px;height:50px}
-body:not(.closed) #open,body:not(.site) #again,nav:has([data-site=notes][aria-current])~#foot #again{display:none}
+body:not(.closed) #open,body:not(.site) #again,.site #export,nav:has([data-site=notes][aria-current])~#foot :is(#again,#add){display:none}
 /* in the browser's sidebar, a hidden list leaves a strip beside an open site to bring it back: nothing on the site is covered */
 .side.closed.site #open{top:0;bottom:0;left:0;width:14px;height:auto;border:0;border-radius:0;background:none;box-shadow:none}
 .side.closed.site #open:hover{background:var(--hover)}
@@ -89,6 +89,10 @@ body:not(.site) #side:is(:hover,:has(:focus-visible)){width:176px;background:var
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}#side{transition-duration:0s!important}}
 #keys dl{margin:0}
+#look{display:flex;align-items:center;gap:2px;height:40px;padding:0 4px 0 8px}
+#look span{flex:1;padding-right:14px}
+#look button{height:32px;padding:0 10px;border-radius:var(--r-row);font-weight:500}
+#look [aria-pressed=true]{background:var(--line);color:var(--ink)}
 #keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;height:40px;padding:0 8px}
 #keys dt{order:2;flex:none;display:flex;gap:4px}
 #keys dd{margin:0;white-space:nowrap}
@@ -109,6 +113,15 @@ kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--li
 #make:hover{background:var(--ink);color:var(--bg)}
 #make:disabled{opacity:.35;cursor:default}
 </style>
+<script>
+const looks=[...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>r.media?.mediaText.includes('prefers-color-scheme'));
+function look(){  // light, dark, or as the Mac is
+  let v;try{v=localStorage.getItem('look')}catch(e){}
+  document.documentElement.style.colorScheme=v||'';
+  for(const r of looks)r.media.mediaText=v?v==='dark'?'all':'not all':'(prefers-color-scheme:dark)';
+}
+look();addEventListener('storage',look);
+</script>
 </head>
 <body>
 <aside id="side" aria-label="Agents">
@@ -119,15 +132,16 @@ kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--li
 <a href="#notes" data-site="notes" title="Notes"><span class="ic"><svg class="face" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="background:#5e5e64" aria-hidden="true"><path d="M9 9.5h10M9 14h10M9 18.5h6"/></svg></span><b>Notes</b></a>
 </nav>
 <nav id="dock" aria-label="Set aside"></nav>
-<div id="foot"><button type="button" id="again" aria-label="Reload this page" title="Reload this page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></div>
+<div id="foot"><button type="button" id="again" aria-label="Reload this page" title="Reload this page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button type="button" id="export" aria-label="Export chat" title="Export chat" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Shortcuts and appearance" title="Shortcuts and appearance (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></div>
 </aside>
 <button type="button" id="open" class="panel" aria-label="Show the list" title="Show the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg><i id="any" hidden></i></button>
-<div id="keys" class="panel card" role="region" aria-label="Keyboard shortcuts" hidden><dl>
+<div id="keys" class="panel card" role="region" aria-label="Shortcuts and appearance" hidden><dl>
 <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Switch chat</dd></div>
 <div><dt><kbd>⌘ B</kbd></dt><dd>Show or hide the list</dd></div>
 <div><dt><kbd>Space</kbd></dt><dd>Hold to talk</dd></div>
 <div><dt><kbd>@name</kbd></dt><dd>Message another agent</dd></div>
-</dl></div>
+</dl>
+<div id="look" role="group" aria-label="Appearance"><span>Appearance</span><button type="button" value="">Auto</button><button type="button" value="light">Light</button><button type="button" value="dark">Dark</button></div></div>
 <form id="new" class="panel card" aria-label="New group" hidden>
 <h2>New group</h2>
 <div id="pickers"></div>
@@ -153,7 +167,7 @@ const hub=window.hub={
     if(!tabs.has(id)){if(!hub.active)site.show('');return}  // no agents yet
     site.show('');
     if(hub.active&&hub.active!==id)hub.chat(hub.active)?.leave();
-    hub.active=id;
+    hub.active=id;$('export').hidden=false;
     for(const [k,x] of tabs){x.frame.classList.toggle('on',k===id);k===id?x.btn.setAttribute('aria-current','true'):x.btn.removeAttribute('aria-current')}
     const face=tabs.get(id).members?.find(m=>m.id)?.id||id;$('fav').href=`c/${face}/icon.svg`;
     try{localStorage.setItem('agent',id)}catch(e){}
@@ -195,11 +209,10 @@ const hub=window.hub={
    this page says which one and where the list ends, and the sidebar does the rest. */
 const site={
   on:null,  // the one on screen, '' for none
-  groups:true,  // the server can make groups
   show(id,keys){  // keys: the arrows got here, so stay in the list to keep going; Enter goes in
     if(parent===window||site.on===id)return;
     if(id){hideCards();hub.chat(hub.active)?.leave();tabs.get(hub.active)?.btn.removeAttribute('aria-current')}
-    site.on=id;plus();document.body.classList.toggle('site',!!id);for(const k in links)k===id?links[k].setAttribute('aria-current','true'):links[k].removeAttribute('aria-current');
+    site.on=id;document.body.classList.toggle('site',!!id);for(const k in links)k===id?links[k].setAttribute('aria-current','true'):links[k].removeAttribute('aria-current');
     site.place(!keys);if(keys)links[id].focus();
   },
   place(focus,again){  // left: where the list ends; again: the icon of the site already open was pressed
@@ -314,11 +327,10 @@ $('new').onsubmit=async e=>{
     hideCards();hub.show(g.id);
   }catch(err){check();tip(err instanceof TypeError?"Can't connect. Start the chats again.":err.message)}
 };
-$('add').onclick=()=>{if(site.on==='notes')return parent.postMessage({note:true},'*');if($('new').hidden)newGroup();card('new')};
-function plus(){  // beside the notes, + adds a note
-  const n=site.on==='notes',l=n?'New note':'New group',b=$('add');
-  b.title=l;b.setAttribute('aria-label',l);b.hidden=!n&&!site.groups;
-}
+$('add').onclick=()=>{if($('new').hidden)newGroup();card('new')};
+$('export').onclick=()=>{
+  const a=document.createElement('a');a.href=`c/${hub.active}/api/export`;a.download='';a.target='_blank';a.click();
+};
 function face(m){
   if(!m.id){const e=document.createElement('span');e.className='face';e.textContent=(/[a-z]/i.exec(m.name)||['#'])[0].toUpperCase();return e}
   const img=new Image();img.src=`c/${m.id}/icon.svg`;img.alt='';img.className='face';return img;
@@ -342,6 +354,13 @@ function add(c){  // an agent or a group: its row in the list and its frame
 document.body.classList.toggle('side',parent!==window);
 $('open').onclick=$('close').onclick=()=>hub.toggle();
 $('kb').onclick=()=>card('keys');
+function looked(){  // shows the choice, and tells the sidebar, for the notes
+  let v='';try{v=localStorage.getItem('look')||''}catch(e){}
+  for(const b of $('look').querySelectorAll('button'))b.setAttribute('aria-pressed',b.value===v);
+  if(parent!==window)parent.postMessage({look:v},'*');
+}
+$('look').onclick=e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('look',b.value)}catch(e){}look();looked()};
+addEventListener('storage',looked);looked();
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName==='IFRAME')hideCards()}));  // a click in the chat; going to another app keeps them open
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.card,#kb,#add'))card()});
 addEventListener('keydown',e=>{
@@ -355,7 +374,7 @@ async function start(){
   try{({chats:list,note}=await (await fetch('api/chats',{cache:'no-store'})).json())}
   catch(e){$('err').textContent="Can't connect. Start the chats again.";return setTimeout(start,3000)}
   $('err').textContent=note||'';hub.ids=list.filter(c=>!c.members).map(c=>c.id);
-  site.groups=list.some(c=>'can' in c);plus();  // the server was not restarted since groups were added
+  $('add').hidden=!list.some(c=>'can' in c);  // the server was not restarted since groups were added
   list.forEach(add);
   try{document.body.classList.toggle('closed',!!localStorage.getItem('closed'))}catch(e){}
   let saved;try{saved=JSON.parse(localStorage.getItem('layout'))}catch(e){}

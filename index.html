@@ -134,6 +134,15 @@ button:disabled{opacity:.4;cursor:default}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:10;cursor:zoom-out}
 #zoom.on{display:grid}#zoom img{max-width:94vw;max-height:94vh;border-radius:var(--r-in)}
 </style>
+<script>
+const looks=[...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>r.media?.mediaText.includes('prefers-color-scheme'));
+function look(){  // light, dark, or as the Mac is
+  let v;try{v=localStorage.getItem('look')}catch(e){}
+  document.documentElement.style.colorScheme=v||'';
+  for(const r of looks)r.media.mediaText=v?v==='dark'?'all':'not all':'(prefers-color-scheme:dark)';
+}
+look();addEventListener('storage',look);
+</script>
 </head>
 <body>
 <header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div></div></div></header>
