@@ -20,7 +20,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
   `ggml-large-v3-turbo-q5_0.bin` in `~/Library/Application Support/InstinctChat/models/`
   (override with `WHISPER_MODEL`). Recordings are deleted after transcription.
 - **Queue:** while your message is the latest (for up to 30 minutes), Enter holds a text until the other side has replied and gone quiet
-  for 8 seconds. Queued texts show in the chat as dashed bubbles; point at one to send it now, edit or remove it, and drag to reorder. ⌘Enter skips the wait. Queued texts go out one per reply, even with the page closed, and survive restarts
+  for 8 seconds. Queued texts show in the chat as dashed bubbles: click one to edit it, drag to reorder. ⌘Enter skips the wait. Queued texts go out one per reply, even with the page closed, and survive restarts
   (`~/Library/Application Support/InstinctChat/queue-<port>.json`).
 - **Reply to a highlight:** select part of their message, then type, talk or click Reply. The selected
   text is sent above your reply so the agent knows what you mean.
@@ -42,7 +42,7 @@ Agents set aside still get messages and show their red dot, but the arrows, empt
 
 **Groups:** **+** makes a real iMessage group. Pick agents, add phone numbers or emails, and Messages opens with everyone filled in;
 press send there once and the group opens here. Picking the same people again opens the group that exists.
-In a group, `@name` is sent as text, `@all` elsewhere skips groups, and Enter never queues. The **×** at the top only takes the group
+In a group, `@name` is sent as text, `@all` elsewhere skips groups, and Enter never queues. The **×** on its row only takes the group
 off the list. Groups are kept in `~/Library/Application Support/InstinctChat/groups.json`.
 Agents that text from a business account can't join groups, and some may ignore them.
 

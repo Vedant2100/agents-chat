@@ -13,7 +13,8 @@
    Text: 15/22 for anything you read or press, 12/16 for notes beside it. Weights 400, 500 and 600.
    Sizes: the list and the message box are 50px thick with 40px buttons; every other row is 40px with 32px buttons. Icons are 18px, stroke 2.
    Corners: --r (panels), --r-row (rows, bubbles), --r-in (things inside them), and round buttons.
-   Color: only the agent's own, on their page. Quiet buttons get --hover under the pointer; the chosen one is filled with --line. */
+   Color: only the agent's own, on their page. Quiet buttons get --hover under the pointer; the chosen one is filled with --line.
+   Words: say what the person can do or needs to know, never how the app works. No hint that repeats a button. One icon beats three. */
 :root{--r:24px;--r-row:20px;--r-in:12px;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.1)}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 40%,transparent) transparent}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -38,24 +39,28 @@ nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:n
 nav button{display:flex;align-items:center;gap:10px;flex:none;height:40px;padding:6px;border-radius:var(--r-row);font-weight:500;text-align:left;white-space:nowrap;touch-action:none;-webkit-user-select:none;user-select:none}
 nav b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}
 nav .wait{color:var(--ink);font-weight:600}
+nav .gone{display:none;margin-left:auto;width:28px;height:28px;border-radius:50%;place-items:center}
+nav button:hover .gone{display:grid}
+nav .gone:hover{background:var(--line)}
+.gone svg{width:18px;height:18px}
+@media (max-width:860px){nav button .gone{display:none!important}}
 nav button[aria-current]{background:var(--line);color:var(--ink)}
 .ic{position:relative;flex:none}
 .ic>:first-child,.ghost>*{display:block;width:28px;height:28px}
 .face{display:block;width:28px;height:28px;border-radius:50%;outline:1px solid rgba(128,128,128,.3);outline-offset:-1px}
 span.face{display:grid;place-items:center;background:#5e5e64;color:#fff;font-size:12px;line-height:16px;font-weight:600}
-.pair{position:relative}.pair .face{position:absolute;left:0;top:0;width:19px;height:19px}.pair .face+.face{left:9px;top:9px;outline:2px solid var(--panel);outline-offset:0}
+.pair{position:relative}.pair .face{position:absolute;left:0;top:0;width:19px;height:19px}.pair .face+.face{left:9px;top:9px;outline:2px solid var(--bg);outline-offset:0}
 #dock button:not([aria-current],:hover) .ic>:first-child{opacity:.6}
-nav i,#open i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--panel);border-radius:50%;background:var(--bad)}
+nav i,#open i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--bg);border-radius:50%;background:var(--bad)}
 #open i{top:1px;right:1px}
 i[hidden]{display:none!important}
 .drag nav.over{border-radius:var(--r-row);background:var(--line)}
 nav .from{opacity:.35}
 nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:var(--ink)}
 .ghost{position:fixed;z-index:9;left:0;top:0;padding:4px;border-radius:50%;pointer-events:none}
-#foot{flex:none;display:flex;gap:2px;margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}
+#foot{flex:none;display:flex;gap:2px;margin-top:5px}
 #foot button,#open{width:40px;height:40px;padding:0;border-radius:50%}
 #foot svg,#open svg{width:18px;height:18px;display:block;margin:auto}
-#add{margin-right:auto}
 #foot [aria-expanded=true]{background:var(--line);color:var(--ink)}
 #open{position:absolute;z-index:2;top:14px;left:14px;width:50px;height:50px}
 body:not(.closed) #open{display:none}
@@ -71,7 +76,6 @@ body:not(.closed) #open{display:none}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
 #keys dl{margin:0}
 #keys dl div{display:flex;align-items:center;justify-content:space-between;gap:16px;height:40px;padding:0 8px}
-#keys small{margin-left:6px;color:var(--muted)}
 #keys dt{order:2;flex:none;display:flex;gap:4px}
 #keys dd{margin:0;white-space:nowrap}
 kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--line);font-family:inherit;font-weight:500;text-align:center;white-space:nowrap}
@@ -86,24 +90,22 @@ kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--li
 #new small{color:var(--muted)}
 #who{width:100%;height:40px;margin:8px 0;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-row);background:none;color:var(--ink);font:inherit;outline:none}
 #who::placeholder{color:var(--muted);opacity:1}
-#new p{margin:0 8px 8px;color:var(--muted)}
-#new p.bad{color:var(--bad)}
+#new p{margin:0 8px 8px;color:var(--bad)}#new p:empty{display:none}
 #make{width:100%;height:40px;border-radius:var(--r-row);background:var(--ink);color:var(--bg);font-weight:600}
 #make:hover{background:var(--ink);color:var(--bg)}
 #make:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
-<aside id="side" class="panel" aria-label="Agents">
+<aside id="side" aria-label="Agents">
 <nav id="nav" aria-label="Agents"></nav>
 <nav id="dock" aria-label="Set aside"></nav>
-<div id="foot"><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button><button type="button" id="close" aria-label="Hide the list" title="Hide the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></div>
+<div id="foot"><button type="button" id="add" aria-label="New group" title="New group" aria-expanded="false" aria-controls="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" id="kb" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (⌘/)" aria-expanded="false" aria-controls="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="3"/><path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8.5 14.5h7"/></svg></button></div>
 </aside>
 <button type="button" id="open" class="panel" aria-label="Show the list" title="Show the list (⌘B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg><i id="any" hidden></i></button>
-<div id="keys" class="panel card" role="region" aria-label="Keyboard shortcuts" hidden><h2>Shortcuts</h2><dl>
-<div><dt><kbd>Enter</kbd></dt><dd>Send</dd></div>
-<div><dt><kbd>Enter</kbd></dt><dd>Next one waiting <small>empty box</small></dd></div>
-<div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Switch chat <small>empty box</small></dd></div>
+<div id="keys" class="panel card" role="region" aria-label="Keyboard shortcuts" hidden><dl>
+<div><dt><kbd>Enter</kbd></dt><dd>Next one waiting</dd></div>
+<div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Switch chat</dd></div>
 <div><dt><kbd>⌘ B</kbd></dt><dd>Show or hide the list</dd></div>
 <div><dt><kbd>Space</kbd></dt><dd>Hold to talk</dd></div>
 <div><dt><kbd>@name</kbd></dt><dd>Message another agent</dd></div>
@@ -112,7 +114,7 @@ kbd{min-width:24px;padding:3px 8px;border-radius:var(--r-in);background:var(--li
 <h2>New group</h2>
 <div id="pickers"></div>
 <input id="who" autocomplete="off" spellcheck="false" aria-label="Other people" placeholder="Add a phone number or email">
-<p id="tip" role="status"></p>
+<p id="tip" role="alert"></p>
 <button id="make">Open in Messages</button>
 </form>
 <p id="err" role="alert"></p>
@@ -228,15 +230,14 @@ function card(id){  // opens it, or closes it if it is open; card() closes both
   else if(was&&hub.active)hub.chat(hub.active)?.enter();
 }
 /* New group: pick agents and people. Messages makes the group once its first message is sent there. */
-const TIP='Messages opens with everyone filled in. Press send once to start the group.';
-function tip(msg){$('tip').textContent=msg||TIP;$('tip').classList.toggle('bad',!!msg)}
+function tip(msg=''){$('tip').textContent=msg}
 const picked=()=>[...document.querySelectorAll('#pickers :checked')].map(i=>i.value);
 const people=()=>$('who').value.split(',').map(s=>s.trim()).filter(Boolean);
 function newGroup(){
   $('pickers').replaceChildren(...hub.ids.map(id=>{
     const x=tabs.get(id),l=document.createElement('label'),i=document.createElement('input'),n=document.createElement('span');
     i.type='checkbox';i.value=id;i.disabled=x.can===false;n.textContent=x.name;l.append(face(x),n);
-    if(x.can===false){const s=document.createElement('small');s.textContent="can't join groups";l.append(s)}
+    if(x.can===false){const s=document.createElement('small');s.textContent="can't join";l.append(s)}
     l.append(i);return l;
   }));
   $('who').value='';check();
@@ -250,23 +251,30 @@ $('new').onsubmit=async e=>{
     const {group:g,error}=await r.json();if(!g)throw new Error(error);
     if(!tabs.has(g.id)){add(g);hub.bar.push(g.id);layout()}
     hideCards();hub.show(g.id);
-  }catch(err){check();tip(err instanceof TypeError?'Server not running. Reopen Instinct Chat.':err.message)}
+  }catch(err){check();tip(err instanceof TypeError?"Can't connect. Reopen Instinct Chat.":err.message)}
 };
 $('add').onclick=()=>{if($('new').hidden)newGroup();card('new')};
 function face(m){
   if(!m.id){const e=document.createElement('span');e.className='face';e.textContent=(/[a-z]/i.exec(m.name)||['#'])[0].toUpperCase();return e}
   const img=new Image();img.src=`c/${m.id}/icon.svg`;img.alt='';img.className='face';return img;
 }
+function leave(id){  // takes a group off the list; it stays in Messages
+  const x=document.createElement('span');x.className='gone';x.title='Remove';
+  x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+  x.onpointerdown=e=>e.stopPropagation();
+  x.onclick=async e=>{e.stopPropagation();try{if((await fetch(`c/${id}/api/remove`,{method:'POST',headers:{'X-Instinct':'1'}})).ok)hub.remove(id)}catch(e){}};
+  return x;
+}
 function add(c){  // an agent or a group: its row in the list and its frame
   const btn=document.createElement('button'),b=document.createElement('b'),dot=document.createElement('i'),sr=document.createElement('span'),ic=document.createElement('span');
   let pic=face(c);
   if(c.members){pic=document.createElement('span');pic.className='pair';pic.append(...c.members.slice(0,2).map(face))}
   b.textContent=c.name;dot.hidden=true;sr.className='sr';ic.className='ic';ic.append(pic,dot);
-  btn.type='button';btn.append(ic,b,sr);draggable(c.id,btn);
+  btn.type='button';btn.append(ic,b,sr);if(c.members)btn.append(leave(c.id));draggable(c.id,btn);
   const frame=document.createElement('iframe');frame.title=c.name;frame.allow='microphone';frame.src=`c/${c.id}/`;
   tabs.set(c.id,{...c,btn,dot,sr,frame,waiting:false});document.body.append(frame);
 }
-$('close').onclick=$('open').onclick=()=>hub.toggle();
+$('open').onclick=()=>hub.toggle();
 $('kb').onclick=()=>card('keys');
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName==='IFRAME')hideCards()}));  // a click in the chat; going to another app keeps them open
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.card,#kb,#add'))card()});
@@ -279,7 +287,7 @@ addEventListener('keydown',e=>{
 async function start(){
   let list;
   try{list=(await (await fetch('api/chats',{cache:'no-store'})).json()).chats}
-  catch(e){$('err').textContent='Server not running. Retrying…';return setTimeout(start,3000)}
+  catch(e){$('err').textContent="Can't connect. Reopen Instinct Chat.";return setTimeout(start,3000)}
   $('err').textContent='';hub.ids=list.filter(c=>!c.members).map(c=>c.id);
   $('add').hidden=!list.some(c=>'can' in c);  // the server was not restarted since groups were added
   list.forEach(add);

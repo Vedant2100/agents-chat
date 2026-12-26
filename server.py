@@ -681,7 +681,7 @@ class Chat:
         except sqlite3.Error:
             self.chat = None
             self.error = ("macOS blocked access to your Messages. Turn on Instinct Chat in System Settings > "
-                          "Privacy & Security > Full Disk Access. This page retries on its own.")
+                          "Privacy & Security > Full Disk Access.")
         return self.chat
 
 
@@ -701,10 +701,10 @@ class Group(Chat):
         try:
             found = find_group(set(self.by_key), self.guid)
         except sqlite3.Error:
-            self.chat, self.error = None, "Can't read your Messages right now. Trying again."
+            self.chat, self.error = None, "Can't read Messages right now."
             return None
         self.chat = found and (*found[:3], found[3] or self.name)
-        self.error = None if found else "Press send in Messages to start this group. It then opens here by itself."
+        self.error = None if found else "Press send in Messages to start this group."
         return self.chat
 
     def sender(self, h):
@@ -889,7 +889,7 @@ def make_handler(port, only=None, chats=(), groups=None):
                     return self._json({"messages": ms,
                                        "reactions": reactions(ch.chat[0])})
                 except sqlite3.Error as e:
-                    return self._json({"error": f"Messages database busy or blocked: {e}"}, 503)
+                    return self._json({"error": "Can't read Messages right now."}, 503)
             if path == "/api/queue":
                 return self._json({"items": ch.queue_list(), "controls": True})
             if path == "/att":

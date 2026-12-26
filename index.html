@@ -17,7 +17,8 @@
    Sizes: the list and the message box are 50px thick with 40px buttons; smaller buttons are 32px and other rows 40px.
    One message box: nothing else at the bottom looks like it. What belongs to a message goes inside it, and what is said goes in the chat. Icons are 18px, stroke 2.
    Corners: --r (panels), --r-row (rows, bubbles), --r-in (things inside them), and round buttons.
-   Color: only the agent's own, on their page. Quiet buttons get --hover under the pointer; the chosen one is filled with --line. */
+   Color: only the agent's own, on their page. Quiet buttons get --hover under the pointer; the chosen one is filled with --line.
+   Words: say what the person can do or needs to know, never how the app works. No hint that repeats a button. One icon beats three. */
 :root{--r:24px;--r-row:20px;--r-in:12px;--shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.1)}
 /* per-chat themes, chosen by "theme" in chats.json */
 [data-theme=scarlet]{--me:#8c0a37}
@@ -57,11 +58,8 @@ header h1{font-size:15px;margin:0;font-weight:600}
 header small{color:var(--muted);display:block}
 header small:empty{display:none}
 /* inside the unified page, the list of agents says whose chat this is */
-[data-hub] .dot,[data-hub]:not([data-group]) h1{display:none}[data-hub] .card{padding:3px 14px}[data-hub]:not([data-group]) .card:has(small:empty){display:none}
-/* a group also shows who is in it, and who said what */
-#gone{display:none;width:32px;height:32px}
-[data-group] #gone{display:block}[data-group] .card{padding:3px 3px 3px 14px}
-#gone svg{width:18px;height:18px;display:block;margin:auto}
+[data-hub] .dot,[data-hub] h1{display:none}[data-hub] .card{padding:3px 14px}[data-hub] .card:has(small:empty){display:none}
+/* a group shows who said what */
 .from{display:flex;align-items:center;gap:6px;margin:8px 14px 3px 4px;color:var(--muted);font-weight:500}
 .from img{width:18px;height:18px;border-radius:50%}
 .from:not(:has(img)){margin-left:14px}
@@ -87,7 +85,6 @@ main{flex:1;overflow-y:auto;padding:18px 14px;-webkit-mask-image:linear-gradient
 .them .rx{right:-12px}.me .rx{left:-12px}
 .file{display:flex;align-items:center;gap:8px}.file svg{flex:none;width:18px;height:18px}
 .meta{color:var(--muted);margin:2px 14px 6px;text-shadow:0 0 6px var(--bg)}
-.meta span{margin-left:5px;font-weight:500}
 .meta.bad{color:var(--bad)}
 .note{max-width:560px;margin:40px auto;padding:16px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
 footer{padding:6px 14px 14px}
@@ -107,17 +104,17 @@ button:disabled{opacity:.4;cursor:default}
 /* queued messages: my bubbles, dashed until they go out */
 #queue:empty{display:none}
 .q{align-self:flex-end;display:grid;grid-template-columns:auto minmax(0,auto);align-items:center;justify-content:end;column-gap:4px;max-width:100%}
-.q .b{max-width:560px;border:1px dashed var(--edge);background:var(--bg);cursor:grab}
+.q .b{max-width:560px;border:1px dashed var(--edge);background:var(--bg);cursor:pointer}
 .q .b:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
 .q.err .b{border-color:var(--bad)}.q .meta{grid-column:1/-1;text-align:right}
 .q.sending{opacity:.5}.q.drag{opacity:.4}
-.acts{display:flex;opacity:0;transition:opacity .12s}
-.q:hover .acts,.q:focus-within .acts,.q.err .acts{opacity:1}
-@media (hover:none){.acts{opacity:1}}
-.acts button,.bar button,.chip button{width:32px;height:32px;background:none;color:var(--muted)}
-.acts button:hover,.bar button:hover,.chip button:hover{background:var(--hover);color:var(--ink)}
-.acts svg,.bar button svg,.chip button svg{width:18px;height:18px;display:block;margin:auto}
-#when{align-self:flex-end}#when[hidden]{display:none}
+.q .x{opacity:0;transition:opacity .12s}
+.q:hover .x,.q:focus-within .x{opacity:1}
+@media (hover:none){.q .x{opacity:1}}
+.q .x,.bar button,.chip button{width:32px;height:32px;background:none;color:var(--muted)}
+.q .x:hover,.bar button:hover,.chip button:hover{background:var(--hover);color:var(--ink)}
+.q .x svg,.bar button svg,.chip button svg{width:18px;height:18px;display:block;margin:auto}
+.q .meta button{width:auto;height:auto;border-radius:0;background:none;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:2px}
 .bar{display:flex;align-items:center;gap:8px;padding:10px 15px 0;color:var(--muted);font-size:12px;line-height:16px;font-weight:500}
 .bar[hidden],#replyTo[hidden]{display:none}
 .bar>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted)}
@@ -126,16 +123,15 @@ button:disabled{opacity:.4;cursor:default}
 @media (prefers-reduced-motion:reduce){.bar.rec>i{animation:none}}
 .bar div{flex:1;min-width:0}.bar p{margin:0;overflow-wrap:anywhere}
 .bar.bad{padding:4px 8px 0 15px;color:var(--bad)}
-#quote{margin:4px 4px 0;padding:8px 4px 8px 12px;border-radius:var(--r-row);background:var(--hover);font-weight:400}
-#quote small{display:block;color:var(--muted)}
-#quote p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);font-size:15px;line-height:22px}
+#quote{padding:8px 8px 0 15px;font-weight:400}
+#quote div{padding-left:10px;border-left:2px solid var(--edge)}
+#quote p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:22px}
 #replyTo{position:fixed;z-index:8;width:auto;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-row);background:var(--panel);color:var(--ink);font-weight:500;box-shadow:var(--shadow)}
 #tray{display:none;gap:4px;flex-wrap:wrap;padding:4px 4px 0}
 #tray.on{display:flex}
 .chip{display:flex;align-items:center;min-height:40px;max-width:260px;padding:4px;border-radius:var(--r-row);background:var(--hover)}
-.chip img,.chip .ic{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}
-.chip .ic{display:grid;place-items:center;color:var(--muted)}.chip .ic svg{width:18px;height:18px}
-.chip span{min-width:0;margin:0 8px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip img{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}
+.chip span{min-width:0;margin:0 8px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.up{opacity:.55}.chip.err{color:var(--bad)}
 #drop{position:fixed;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);z-index:9}
 #drop span{padding:13px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
@@ -145,19 +141,19 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
-<header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div><button type="button" class="ghost" id="gone" aria-label="Remove this group from the list" title="Remove from this list. The group stays in Messages."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div></div></header>
-<main id="scroll"><div class="thread"><div class="wrap" id="list"></div><div class="wrap" id="queue" aria-label="Queued messages"></div><div class="wrap"><p class="meta" id="when" hidden></p></div></div></main>
+<header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div></div></div></header>
+<main id="scroll"><div class="thread"><div class="wrap" id="list"></div><div class="wrap" id="queue" aria-label="Queued messages"></div></div></main>
 <footer><div id="box">
 <div id="tray"></div>
-<div id="quote" class="bar" hidden><div><small>Replying to</small><p></p></div><button type="button" aria-label="Remove quoted text" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+<div id="quote" class="bar" hidden><div><p></p></div><button type="button" aria-label="Remove quoted text" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
 <div id="to" class="bar" role="status" hidden><div><p></p></div></div>
-<div id="voice" class="bar" role="status" hidden><i></i><div><p></p></div><small></small></div>
+<div id="voice" class="bar" role="status" hidden><i></i><div><p></p></div></div>
 <div id="notice" class="bar bad" role="alert" hidden><div><p></p></div><button type="button" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
 <form id="f">
 <input type="file" id="pick" multiple hidden>
-<button type="button" class="ghost" id="clip" aria-label="Attach files" title="Attach (or paste / drop)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+<button type="button" class="ghost" id="clip" aria-label="Attach files" title="Attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
 <textarea id="t" rows="1" placeholder="Message" autocomplete="off"></textarea>
-<button type="button" class="ghost" id="mic" aria-label="Record voice" title="Record voice (or hold Space)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button type="button" class="ghost" id="mic" aria-label="Record" title="Record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 </form>
 </div></footer>
 <button type="button" id="replyTo" hidden>Reply to this</button>
@@ -221,9 +217,6 @@ function render(m){
   b.innerHTML=h;b.title=time(m.t);const bw=document.createElement('div');bw.className='bw';bw.appendChild(b);row.appendChild(bw);bubbles.set(m.id,bw);
   const meta=document.createElement('div');meta.className='meta'+(m.failed?' bad':'');
   meta.textContent=m.failed?'Not delivered':time(m.t);
-  const st=m.failed||!m.me?'':m.read?'Read':m.delivered?'Delivered':'';
-  if(m.me&&!m.failed)list.querySelectorAll('.me .meta span').forEach(e=>e.remove());  // only my latest message says Delivered or Read
-  if(st){const e=document.createElement('span');e.textContent=' '+st;meta.appendChild(e)}
   row.appendChild(meta);list.appendChild(row);
 }
 list.addEventListener('click',e=>{if(e.target.tagName==='IMG'){$('zoom').querySelector('img').src=e.target.src;$('zoom').classList.add('on')}});
@@ -240,10 +233,10 @@ async function check(){
     if(j.error){showErr(j.error);return}
     const near=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<120;
     for(const m of j.messages){if(bubbles.has(m.id))continue;render(m);last=Math.max(last,m.id);lastMsg=m;if(!m.me)theirs.push(m);else if(!m.failed)theirs=[]}
-    const moved=drawReactions(j.reactions||{});rx=j.reactions||{};showMode();
+    const moved=drawReactions(j.reactions||{});rx=j.reactions||{};
     if(moved&&near||j.messages.some(m=>m.me))scroll.scrollTop=scroll.scrollHeight;
     statusEl.textContent='';drawQueue();tellHub();
-  }catch(e){statusEl.textContent='Server stopped. Reopen Instinct Chat.'}
+  }catch(e){statusEl.textContent="Can't connect. Reopen Instinct Chat."}
 }
 function showErr(msg){list.innerHTML='';const n=document.createElement('div');n.className='note';n.textContent=msg;list.appendChild(n);statusEl.textContent=group?'':'Needs attention'}
 async function init(){
@@ -251,7 +244,7 @@ async function init(){
     $('title').textContent=j.title;document.title=j.title;if(!$('dot').firstElementChild)$('dot').textContent=(j.title||'?')[0].toUpperCase();
     if(!j.ok){showErr(j.error);setTimeout(init,group?2000:5000);return}
     list.querySelector('.note')?.remove();await poll();scroll.scrollTop=scroll.scrollHeight;setInterval(poll,2000);focusBox();
-  }catch(e){statusEl.textContent='Server not running';setTimeout(init,5000)}
+  }catch(e){statusEl.textContent="Can't connect. Reopen Instinct Chat.";setTimeout(init,5000)}
 }
 
 /* attachments: picker, paste, drag-drop */
@@ -268,11 +261,11 @@ function drawTray(){
   tray.innerHTML='';
   pending.forEach((p,i)=>{
     const c=document.createElement('div');c.className='chip'+(p.state?' '+p.state:'');
-    c.innerHTML=(p.url?`<img src="${p.url}" alt="">`:`<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13 3v6h6"/></svg></div>`)+`<span>${esc(p.file.name||'pasted image')}</span><button type="button" class="x" aria-label="Remove" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`;
+    c.innerHTML=(p.url?`<img src="${p.url}" alt="">`:'')+`<span>${esc(p.file.name||'pasted image')}</span><button type="button" class="x" aria-label="Remove" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`;
     c.querySelector('.x').onclick=()=>{if(p.url)URL.revokeObjectURL(p.url);pending.splice(i,1);drawTray()};
     tray.appendChild(c);
   });
-  tray.classList.toggle('on',pending.length>0);showMode();
+  tray.classList.toggle('on',pending.length>0);
 }
 $('clip').onclick=()=>pick.click();
 pick.onchange=()=>{addFiles(pick.files);pick.value=''};
@@ -308,9 +301,9 @@ $('f').addEventListener('submit',async e=>{
       const j=await r.json();if(!j.ok)throw new Error(j.error);
       t.value='';t.style.height='';setQuote('');
     }
-    lastMsg={me:true,t:Date.now()};showMode();
+    lastMsg={me:true,t:Date.now()};
     setTimeout(poll,600);
-  }catch(err){notice('Not sent: '+(err.message||'server not running'))}
+  }catch(err){notice('Not sent: '+(err.message||"can't connect"))}
   busy=false;focusBox();
 });
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(hub&&!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle'){if(!e.repeat&&!hub.next())say('No one else is waiting on you');return}sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
@@ -370,28 +363,26 @@ const WAIT_MAX=30*60*1000;  // after this long, assume no reply is coming
 let lastMsg=null,sendNow=false,queueLive=null;  // queueLive: null until the server's queue is known
 const queueing=()=>!pending.length&&replyDue();
 const replyDue=()=>!group&&queueLive!==null&&(queueLive||!!lastMsg&&lastMsg.me&&!lastMsg.failed&&Date.now()-lastMsg.t<WAIT_MAX);
-function showMode(){
-  t.placeholder=!to&&queueing()?'Queue a message':'Message';
-}
 let queueSeen='',dragged=null;
 const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Instinct':'1'},body:JSON.stringify(d)});
   const j=await r.json();if(!j.ok)throw new Error(j.error)};
 async function drawQueue(){
   let items;
   try{const r=await fetch('api/queue',{cache:'no-store'});if(!r.ok)return;const j=await r.json();items=j.items}catch(e){return}
-  queueLive=items.length>0&&!items[0].error;showMode();
+  queueLive=items.length>0&&!items[0].error;
   const key=JSON.stringify(items);if(dragged||key===queueSeen)return;queueSeen=key;
   const stay=pinned||items.length>queueEl.children.length;queueEl.innerHTML='';
   items.forEach((q,i)=>{
     const e=document.createElement('div');e.className='q'+(q.error?' err':'')+(q.sending?' sending':'');
-    e.innerHTML=`<div class="acts"><button type="button" aria-label="Send now" title="Send now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 6v5.5a3 3 0 0 1-3 3H5M9 10.5l-4 4 4 4"/></svg></button><button type="button" aria-label="Edit" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l.8-3.8L16 5l3 3L8.8 18.2z"/></svg></button><button type="button" aria-label="Remove from queue" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div><div class="b" tabindex="0" title="Drag to reorder">${linkify(q.text)}</div>`+(q.error?`<div class="meta bad">Not sent: ${esc(q.error)}</div>`:'');
-    const [now,edit,del]=e.querySelectorAll('button'),b=e.querySelector('.b');for(const x of [now,edit,del])x.disabled=!!q.sending;
-    if(items.length>1)b.setAttribute('aria-description','Press the up and down arrows to reorder');else b.removeAttribute('title');
-    const act=async(u,d)=>{let ok=true;try{await post(u,{id:q.id,...d})}catch(err){ok=false;notice(err.message||'Server not running')}await drawQueue();return ok};
-    now.onclick=async()=>{for(const x of [now,edit,del])x.disabled=true;if(await act('api/queue/send'))lastMsg={me:true,t:Date.now()};showMode();setTimeout(poll,600)};
-    edit.onclick=async()=>{if(recState==='idle'&&await act('api/queue/remove')){t.value=(t.value.trim()?t.value.trimEnd()+'\n':'')+q.text;t.dispatchEvent(new Event('input'));t.focus()}};
+    e.innerHTML=`<button type="button" class="x" aria-label="Remove" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button><div class="b" role="button" tabindex="0" aria-label="Not sent yet: ${esc(q.text)}" title="Sends after they reply. Click to edit.">${esc(q.text)}</div>`+(q.error?`<div class="meta bad" title="${esc(q.error)}">Not sent. <button type="button">Try again</button></div>`:'');
+    const b=e.querySelector('.b'),del=e.querySelector('.x'),again=e.querySelector('.meta button');del.disabled=!!q.sending;
+    if(items.length>1)b.setAttribute('aria-description','Press the up and down arrows to reorder');
+    const act=async(u,d)=>{let ok=true;try{await post(u,{id:q.id,...d})}catch(err){ok=false;notice(err.message||"can't connect")}await drawQueue();return ok};
+    if(again)again.onclick=async()=>{again.disabled=true;if(await act('api/queue/send'))lastMsg={me:true,t:Date.now()};else{notice();again.disabled=false}setTimeout(poll,600)};
+    const edit=async()=>{if(!q.sending&&recState==='idle'&&await act('api/queue/remove')){t.value=(t.value.trim()?t.value.trimEnd()+'\n':'')+q.text;t.dispatchEvent(new Event('input'));t.focus()}};
+    b.onclick=edit;
     del.onclick=()=>act('api/queue/remove');
-    b.onkeydown=async k=>{const to=i+(k.key==='ArrowUp'?-1:k.key==='ArrowDown'?1:0);if(to===i||to<0||to>=items.length)return;
+    b.onkeydown=async k=>{if(k.key==='Enter'){k.preventDefault();return edit()}const to=i+(k.key==='ArrowUp'?-1:k.key==='ArrowDown'?1:0);if(to===i||to<0||to>=items.length)return;
       k.preventDefault();await act('api/queue/move',{to});queueEl.children[to]?.querySelector('.b').focus()};
     e.draggable=items.length>1&&!q.sending;
     e.ondragstart=d=>{dragged=e;d.dataTransfer.effectAllowed='move';d.dataTransfer.setData('text/plain','');e.classList.add('drag')};
@@ -399,14 +390,13 @@ async function drawQueue(){
     e.ondragend=async()=>{const to=[...queueEl.children].indexOf(e);dragged=null;e.classList.remove('drag');queueSeen='';if(to!==i)await act('api/queue/move',{to});else drawQueue()};
     queueEl.appendChild(e);
   });
-  $('when').hidden=!queueLive;$('when').textContent=items.length>1?'One goes out after each reply':'Goes out after they reply';
   if(stay)scroll.scrollTop=scroll.scrollHeight;
 }
 async function queueText(){
   const text=t.value.trim();if(!text||busy||recState!=='idle')return;
   busy=true;notice();
   try{await post('api/queue',{text:withQuote(text)});t.value='';t.style.height='';setQuote('')}
-  catch(e){notice('Not queued: '+(e.message||'server not running'))}
+  catch(e){notice('Not queued: '+(e.message||"can't connect"))}
   busy=false;focusBox();drawQueue();
 }
 
@@ -432,8 +422,6 @@ function showTo(){
   $('to').querySelector('p').textContent=to?'To '+names(to.ids):hint?others.join(', ')+' or @all, then your message':'';
   const f=document.querySelector('footer');
   if(to)f.dataset.theme=to.ids.length>1?'many':hub.theme(to.ids[0]);else delete f.dataset.theme;
-  quoteEl.querySelector('small').textContent=to&&to.ids.some(i=>i!==myId)?'Passing on':'Replying to';
-  showMode();
 }
 async function sendTo(force){
   const {ids,text}=to,files=[...pending];
@@ -450,7 +438,7 @@ async function sendTo(force){
       for(const p of files){if(!(p.sent??=new Set()).has(id)){await c.upload(p);p.sent.add(id)}}
       const msg=!quote||id===myId?withQuote(text):`From ${hub.name(myId)}:\n“${quote}”`+(text?'\n\n'+text:'');
       (msg.trim()&&await c.deliver(msg,force)?queued:sent).push(id);
-    }catch(e){failed.push(id);why=e.message||'server not running'}
+    }catch(e){failed.push(id);why=e.message||"can't connect"}
   }
   busy=false;
   if(failed.length){  // keep the message, addressed only to the ones that still need it
@@ -460,7 +448,7 @@ async function sendTo(force){
     for(const p of files)if(p.url)URL.revokeObjectURL(p.url);
     pending=pending.filter(p=>!files.includes(p));drawTray();
     t.value='';setQuote('');t.dispatchEvent(new Event('input'));
-    say([sent.length&&'Sent to '+names(sent),queued.length&&'Queued for '+names(queued)+' until they reply'].filter(Boolean).join('. '));
+    say([sent.length&&'Sent to '+names(sent),queued.length&&'Waiting to send to '+names(queued)].filter(Boolean).join('. '));
   }
   focusBox();
 }
@@ -468,10 +456,6 @@ async function sendTo(force){
 const asks=s=>/\?(?=["”'’)\]*_\s]|$)/.test(s.replace(/https?:\/\/\S+/g,''));
 function tellHub(){if(hub)hub.waiting(myId,!queueLive&&theirs.some(m=>asks(m.text))&&!theirs.some(m=>(rx[m.id]||[]).some(r=>r.me)))}
 if(hub){
-  $('gone').onclick=async()=>{
-    try{const r=await fetch('api/remove',{method:'POST',headers:{'X-Instinct':'1'}});if(!r.ok)throw 0;hub.remove(myId)}
-    catch(e){notice('Not removed. Try again.')}
-  };
   window.chat={
     enter(){window.focus();t.focus();if(pinned)scroll.scrollTop=scroll.scrollHeight},
     wake(){takeHighlight();window.focus();t.focus()},
@@ -480,7 +464,7 @@ if(hub){
     async deliver(text,force){  // true if it was queued
       const q=replyDue()&&!force;await post(q?'api/queue':'api/send',{text});
       if(!q)lastMsg={me:true,t:Date.now()};
-      showMode();setTimeout(poll,600);return q;
+      ;setTimeout(poll,600);return q;
     }};
   document.addEventListener('keydown',e=>{
     if(hub.key(e))return;
@@ -491,14 +475,14 @@ if(hub){
 /* voice: record, transcribe locally, put the text in the box to review before sending */
 const mic=$('mic'),voice=$('voice'),MAX_REC=600;
 let rec=null,recState='idle',recTimer=0;
-function sayVoice(msg,tip=''){voice.hidden=!msg;voice.querySelector('p').textContent=msg;voice.querySelector('small').textContent=tip}
+function sayVoice(msg){voice.hidden=!msg;voice.querySelector('p').textContent=msg}
 function setVoice(state,msg='',bad=false){
   if(bad){notice(msg);msg=''}else if(state==='ask')notice();
   recState=state;sayVoice(msg);voice.classList.toggle('rec',state==='rec');
   mic.classList.toggle('rec',state==='rec');mic.classList.toggle('work',state==='work');
   t.readOnly=state==='rec'||state==='work';  // don't send or edit half-finished text
   mic.disabled=state==='work'||state==='ask';
-  const l=state==='rec'?'Stop and transcribe':'Record voice';mic.title=state==='rec'?l:l+' (or hold Space)';mic.setAttribute('aria-label',l);
+  const l=state==='rec'?'Stop':'Record';mic.title=l;mic.setAttribute('aria-label',l);
 }
 async function toPcm(blob){
   const a=await new OfflineAudioContext(1,1,16000).decodeAudioData(await blob.arrayBuffer());
@@ -535,7 +519,7 @@ async function startRec(held){
   const t0=Date.now();
   const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);
     if(s>=MAX_REC)return stopRec();
-    sayVoice(`Recording ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`,(held?'Release Space':'Click the mic')+' to stop')};
+    sayVoice(`Recording ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`)};
   setVoice('rec');tick();recTimer=setInterval(tick,500);runLiveSoon();
   if(held&&!held())stopRec();  // Space was released before the mic was ready
 }
@@ -587,7 +571,7 @@ async function finishRec(blob){
     const text=d.length<.3*HZ||isQuiet(d)?'':await askWhisper(d);
     showText(l,text?text.split(' '):[]);
     if(!text)msg='No speech heard.';
-  }catch(e){showText(l,l.words);msg='Couldn\'t transcribe: '+(e.message||'server not running');bad=true}
+  }catch(e){showText(l,l.words);msg='Couldn\'t transcribe: '+(e.message||"can't connect");bad=true}
   setVoice('idle',msg,bad);focusBox();
 }
 mic.onclick=()=>recState==='rec'?stopRec():startRec();
