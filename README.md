@@ -36,6 +36,14 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
 
+## Mac app
+`mac/build.sh <folder>` builds `Agents.app`: the page above plus tabs for the real chatgpt.com and claude.ai.
+
+- The app adds no scripts to those sites and reads nothing from them. The title bar shows the address of the site on screen.
+- **`@chatgpt …`** and **`@claude …`** open a new chat there with the text (up to 6,000 characters). ChatGPT may send it by itself.
+- **⌃Tab** switches tabs from anywhere in the app; **⌥⌘A** shows or hides it from anywhere on the Mac. `@all` means the agents only.
+- Rebuilding changes the app's signature, so macOS asks for the microphone again.
+
 ## Ideas
 [`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.
 

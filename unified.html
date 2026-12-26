@@ -20,12 +20,16 @@ nav button:hover,nav .wait{color:var(--ink)}
 nav button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
 nav [aria-current]{color:var(--ink);background:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .ic{position:relative;flex:none}
+nav svg{width:28px;height:28px;border-radius:50%;display:block}
+.site #kb,.site #keys{display:none}
+#keys [hidden]{display:none}
 nav img{width:28px;height:28px;border-radius:50%;display:block}
 nav i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border:2px solid var(--bg);border-radius:50%;background:var(--dot)}
 nav i[hidden]{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #err{position:absolute;inset:80px 16px auto;text-align:center;color:var(--muted)}
 @media (max-width:660px){nav button{padding:4px 6px}nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:860px){.app nav button{padding:4px 6px}.app nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 #kb{position:absolute;z-index:3;top:12px;right:16px;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glass);color:var(--muted);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #kb:hover,#kb[aria-expanded=true]{color:var(--ink)}
 #kb:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
@@ -49,6 +53,7 @@ kbd{min-width:24px;padding:3px 7px;border-radius:7px;background:var(--key);font:
 <div><dt><kbd>Enter</kbd></dt><dd>Send</dd></div>
 <div><dt><kbd>Enter</kbd></dt><dd>Next agent waiting <small>empty box</small></dd></div>
 <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Switch agent <small>empty box</small></dd></div>
+<div id="anywhere" hidden><dt><kbd>⌃ Tab</kbd></dt><dd>Switch from any tab</dd></div>
 <div><dt><kbd>Space</kbd></dt><dd>Hold to talk</dd></div>
 <div><dt><kbd>@name</kbd></dt><dd>Message another agent</dd></div>
 </dl></div>
@@ -57,26 +62,36 @@ kbd{min-width:24px;padding:3px 7px;border-radius:7px;background:var(--key);font:
 /* One agent at a time. Each is its own copy of index.html in a frame, so drafts, scroll, queue and voice stay separate.
    The frames call window.hub; this page calls each frame's window.chat. */
 const $=id=>document.getElementById(id);
-const tabs=new Map();  // id -> {name, theme, btn, dot, sr, frame, waiting}
+const tabs=new Map();  // id -> {name, theme, btn, dot, sr, frame, waiting}; ChatGPT and Claude have no frame
+/* In the Mac app (mac/App.swift), two more tabs show the real sites. The app draws them below this bar;
+   this page only says which one to show, or which question to open it with. */
+const app=window.webkit?.messageHandlers?.agents;
+const SITES=[
+  {id:'chatgpt',name:'ChatGPT',color:'#5b5b66',mark:'<path d="M9 10.5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5l-4 3.5v-3.6a3 3 0 0 1-2-2.9z"/>'},
+  {id:'claude',name:'Claude',color:'#b5573a',mark:'<path d="M16 8v16M8 16h16M10.3 10.3l11.4 11.4M21.7 10.3 10.3 21.7"/>'}];
 const hub=window.hub={
-  active:null,ids:[],
+  active:null,ids:[],sites:[],  // ids: the agents; sites: ChatGPT and Claude, only in the Mac app
   name:id=>tabs.get(id).name,
   theme:id=>tabs.get(id).theme,
-  chat:id=>tabs.get(id).frame.contentWindow.chat,
+  chat:id=>tabs.get(id).frame?.contentWindow.chat,
+  ask(id,text){app.postMessage({ask:id,text});hub.show(id)},
   show(id){
     if(!tabs.has(id))return;
     if(hub.active&&hub.active!==id)hub.chat(hub.active)?.leave();
     hub.active=id;
-    for(const [k,x] of tabs){x.frame.classList.toggle('on',k===id);k===id?x.btn.setAttribute('aria-current','true'):x.btn.removeAttribute('aria-current')}
-    $('fav').href=`c/${id}/icon.svg`;
+    for(const [k,x] of tabs){x.frame?.classList.toggle('on',k===id);k===id?x.btn.setAttribute('aria-current','true'):x.btn.removeAttribute('aria-current')}
+    const site=hub.sites.includes(id);document.body.classList.toggle('site',site);
+    if(!site)$('fav').href=`c/${id}/icon.svg`;
+    app?.postMessage({show:site?id:''});
     try{localStorage.setItem('agent',id)}catch(e){}
     hub.title();hub.chat(id)?.enter();
   },
   arrow(e){  // left and right go to the agent beside this one
-    const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0,n=hub.ids.length;
+    const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
     if(!d||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey)return;
-    e.preventDefault();if(!e.repeat)hub.show(hub.ids[(hub.ids.indexOf(hub.active)+d+n)%n]);
+    e.preventDefault();if(!e.repeat)hub.step(d);
   },
+  step(d){const all=[...tabs.keys()];hub.show(all[(all.indexOf(hub.active)+d+all.length)%all.length])},
   next(){  // the next agent waiting on me, if any
     const at=hub.ids.indexOf(hub.active),n=hub.ids.length;
     for(let i=1;i<n;i++){const id=hub.ids[(at+i)%n];if(tabs.get(id).waiting){hub.show(id);return true}}
@@ -122,8 +137,19 @@ async function start(){
     const frame=document.createElement('iframe');frame.title=c.name;frame.allow='microphone';
     tabs.set(c.id,{...c,btn,dot,sr,frame,waiting:false});
   });
+  if(app){
+    document.body.classList.add('app');
+    for(const s of SITES){
+      const btn=document.createElement('button'),b=document.createElement('b'),ic=document.createElement('span');
+      ic.className='ic';b.textContent=s.name;btn.type='button';
+      ic.innerHTML=`<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="background:${s.color}" aria-hidden="true">${s.mark}</svg>`;
+      btn.append(ic,b);btn.onclick=()=>hub.show(s.id);$('nav').append(btn);
+      tabs.set(s.id,{name:s.name,theme:'many',btn,waiting:false});
+    }
+    hub.sites=SITES.map(s=>s.id);$('anywhere').hidden=false;
+  }
   let id;try{id=localStorage.getItem('agent')}catch(e){}
-  for(const [k,x] of tabs){x.frame.src=`c/${k}/`;document.body.append(x.frame)}
+  for(const [k,x] of tabs){if(!x.frame)continue;x.frame.src=`c/${k}/`;document.body.append(x.frame)}
   hub.show(tabs.has(id)?id:hub.ids[0]);
 }
 start();
