@@ -390,7 +390,7 @@ function parseTo(v){
   let m,ids=[],rest=v.trimStart();
   while(m=rest.match(/^@([\p{L}\p{N}-]+)(?=$|[\s,:])[\s,:]*/u)){
     const id=m[1].toLowerCase();
-    if(id==='all')ids.push(...hub.ids);else if(hub.ids.includes(id)||hub.sites.includes(id))ids.push(id);else break;
+    if(id==='all')ids.push(...hub.ids.filter(i=>hub.bar.includes(i)));else if(hub.ids.includes(id)||hub.sites.includes(id))ids.push(id);else break;
     rest=rest.slice(m[0].length);
   }
   return ids.length?{ids:[...new Set(ids)],text:rest.trim()}:null;
@@ -419,8 +419,9 @@ async function sendTo(force){
   const sent=[],queued=[],failed=[];let why='';
   for(const id of ids){
     try{
-      if(site(id)){  // ChatGPT or Claude: open it with the message filled in
+      if(site(id)){  // a real site: open it with the message filled in
         if(files.length)throw new Error('add files on the site itself');
+        if(hub.noLink(id))throw new Error('open its tab and type there');
         const q=quote?`From ${hub.name(myId)}:\n“${quote}”`+(text?'\n\n'+text:''):text;
         if(q.length>6000)throw new Error('too long to pass on; paste it there instead');
         hub.ask(id,q);sent.push(id);continue;

@@ -36,8 +36,12 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
 
+**Set agents aside:** drag one to the right edge, or right-click it; do the same to bring it back. Dragging along the bar reorders it.
+Agents set aside still get messages and show their red dot, but the arrows, empty Enter, `@all` and the title's count skip them.
+The layout is kept per browser, and separately in the Mac app.
+
 ## Mac app
-`mac/build.sh <folder>` builds `Agents.app`: the page above plus tabs for the real chatgpt.com and claude.ai.
+`mac/build.sh <folder>` builds `Agents.app`: the page above plus tabs for the real chatgpt.com, claude.ai and muse.ai.
 
 - The app adds no scripts to those sites and reads nothing from them. The title bar shows the address of the site on screen.
 - **`@chatgpt …`** and **`@claude …`** open a new chat there with the text (up to 6,000 characters). ChatGPT may send it by itself.

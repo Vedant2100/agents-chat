@@ -1,11 +1,12 @@
-// Agents: one window for the unified chat page plus the real chatgpt.com and claude.ai.
-// The two sites run as they would in a browser: this app adds no scripts to them and reads nothing from them.
+// Agents: one window for the unified chat page plus the real chatgpt.com, claude.ai and muse.ai.
+// The sites run as they would in a browser: this app adds no scripts to them and reads nothing from them.
 import AppKit
 import Carbon.HIToolbox
 import WebKit
 
 struct Site {
-    let id: String, home: String, new: String
+    let id: String, home: String
+    let new: String?  // opens a new chat with the text that follows; nil if the site has no such link
     let hosts: [String]  // links to these stay in the tab; other links open in the default browser
 }
 
@@ -14,8 +15,11 @@ let sites = [
          hosts: ["chatgpt.com", "openai.com"]),
     Site(id: "claude", home: "https://claude.ai/new", new: "https://claude.ai/new?q=",
          hosts: ["claude.ai", "claude.com", "anthropic.com"]),
+    Site(id: "muse", home: "https://muse.ai/", new: nil,
+         hosts: ["muse.ai", "meta.ai", "meta.com", "facebook.com"]),
 ]
 let barHeight: CGFloat = 58
+let dockWidth: CGFloat = 64
 
 func belongs(_ url: URL?, to hosts: [String]) -> Bool {
     guard let h = url?.host?.lowercased() else { return false }
@@ -32,6 +36,7 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
     var window: NSWindow!
     var hub: WKWebView!
     var pages: [String: WKWebView] = [:]  // made the first time each site is opened
+    var docked = false  // the page is showing its column of set-aside agents on the right
     var shown = ""  // the site on screen, or "" for the agents
     var popups: [WKWebView: NSWindow] = [:]  // sign-in windows
     var watch: [NSKeyValueObservation] = []
@@ -94,27 +99,34 @@ class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelega
         let o = m.frameInfo.securityOrigin
         guard m.frameInfo.isMainFrame, o.host == hubURL.host, o.port == hubURL.port ?? 0,
               let body = m.body as? [String: String] else { return }
-        if let id = body["ask"], let text = body["text"], let site = sites.first(where: { $0.id == id }) {
+        if let id = body["ask"], let text = body["text"], let site = sites.first(where: { $0.id == id }), let new = site.new {
             let safe = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~")
-            if let q = text.addingPercentEncoding(withAllowedCharacters: safe), let url = URL(string: site.new + q) {
+            if let q = text.addingPercentEncoding(withAllowedCharacters: safe), let url = URL(string: new + q) {
                 page(site).load(URLRequest(url: url))
             }
         } else if let id = body["show"] {
             show(id)
+        } else if let on = body["dock"] {
+            docked = !on.isEmpty
+            for w in pages.values { place(w) }
         }
     }
 
     func page(_ site: Site) -> WKWebView {
         if let w = pages[site.id] { return w }
         let w = make(WKWebViewConfiguration())
-        let b = window.contentView!.bounds
-        w.frame = NSRect(x: 0, y: 0, width: b.width, height: b.height - barHeight)
+        place(w)
         w.autoresizingMask = [.width, .height]
         w.isHidden = true
         window.contentView!.addSubview(w)
         pages[site.id] = w
         watch.append(w.observe(\.url) { [weak self] _, _ in self?.updateTitle() })
         return w
+    }
+
+    func place(_ w: WKWebView) {
+        let b = window.contentView!.bounds
+        w.frame = NSRect(x: 0, y: 0, width: b.width - (docked ? dockWidth : 0), height: b.height - barHeight)
     }
 
     func show(_ id: String) {
