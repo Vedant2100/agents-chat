@@ -11,7 +11,7 @@ async function db(mode,run){  // run gets the two stores; resolves once everythi
 }
 const others=new BroadcastChannel('notes');  // the sidebar in other windows
 const save=run=>db('readwrite',run).then(()=>others.postMessage(1),e=>fail(e));
-function fail(e){$('err')?.remove();const p=document.createElement('p');p.id='err';p.setAttribute('role','alert');p.textContent=`Couldn't save: ${e?.message||'storage error'}`;$('add').before(p)}
+function fail(e){$('err')?.remove();const p=document.createElement('p');p.id='err';p.setAttribute('role','alert');p.textContent=`Couldn't save: ${e?.message||'storage error'}`;$('notes').after(p)}
 const quiet=(label,html)=>{const b=document.createElement('button');b.type='button';b.className='quiet';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=html;return b};
 const fit=t=>{t.style.height='';t.style.height=t.scrollHeight+'px'};
 
@@ -69,7 +69,7 @@ async function load(){
   atLeastOne();
 }
 others.onmessage=load;
-$('add').onclick=add;
+addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data.note)add()});
 const target=e=>e.target.closest?.('article')||[...document.querySelectorAll('article')].pop();
 const pictures=d=>[...d.files].filter(f=>f.type.startsWith('image/'));
 addEventListener('paste',e=>{const f=pictures(e.clipboardData);if(f.length){e.preventDefault();target(e)?.addImages(f)}});

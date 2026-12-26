@@ -40,7 +40,7 @@
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 40%,transparent) transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column}
-/* star field from vedant2100.github.io: constellations at the sides, faint stars behind the chat */
+/* star field: constellations at the sides, faint stars behind the chat */
 #wp{position:fixed;inset:0;z-index:-1;background:var(--bg);color:var(--star);overflow:hidden}
 #wp div{position:absolute;inset:0}
 #wp svg{position:absolute;top:0;height:100%;fill:currentColor}
@@ -298,7 +298,7 @@ $('f').addEventListener('submit',async e=>{
   }catch(err){notice('Not sent: '+(err.message||"can't connect"))}
   busy=false;focusBox();
 });
-t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(hub&&!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle'){if(!e.repeat&&!hub.next())say('No one else is waiting on you');return}sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
+t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle')return;sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
 t.addEventListener('input',e=>{if(e.isTrusted)notice();  // typing puts a problem away
   t.style.height='';t.style.height=Math.min(t.scrollHeight,160)+'px';showTo()});
 

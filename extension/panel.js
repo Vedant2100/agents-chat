@@ -4,7 +4,8 @@ const chats=document.getElementById('chats'),home=new URL(chats.src).origin,open
 addEventListener('message',e=>{
   if(e.origin===location.origin&&e.source===opened.notes?.contentWindow)return e.data.toggle&&chats.contentWindow.postMessage({toggle:true},home);  // ⌘B in the notes
   if(e.source!==chats.contentWindow||e.origin!==home)return;
-  const {site:id,left,focus,mic,again,reload,ready:up}=e.data;
+  const {site:id,left,focus,mic,again,reload,note,ready:up}=e.data;
+  if(note){opened.notes?.focus();return opened.notes?.contentWindow.postMessage({note:true},location.origin)}
   if(reload)return refresh(reload);
   if(up){started=true;return ask()}
   if(mic)return setup('#mic');  // browsers don't show the microphone question in a sidebar

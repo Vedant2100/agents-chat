@@ -356,6 +356,15 @@ def whisper_bin():
     return None
 
 
+def voice_missing():
+    """What voice typing still needs, or None."""
+    if not whisper_bin():
+        return "whisper-cpp is not installed"
+    if not os.path.isfile(WHISPER_MODEL):
+        return "the speech model is not downloaded"
+    return None
+
+
 class _UnixHTTP(http.client.HTTPConnection):
     def __init__(self, path, timeout):
         super().__init__("localhost", timeout=timeout)
@@ -378,11 +387,9 @@ class Whisper:
         if self.proc and self.proc.poll() is None:
             return
         self._stop()
-        exe = whisper_bin()
-        if not exe:
-            raise RuntimeError("whisper-server is not installed (brew install whisper-cpp)")
-        if not os.path.isfile(WHISPER_MODEL):
-            raise RuntimeError(f"speech model not found at {WHISPER_MODEL}")
+        exe, missing = whisper_bin(), voice_missing()
+        if missing:
+            raise RuntimeError(f"voice typing isn't set up: {missing} (step 4 of Setup in the README)")
         self.dir = tempfile.mkdtemp(prefix="chatvoice-")
         self.sock = os.path.join(self.dir, "w.sock")
         # The wrapper stops whisper when our end of stdin closes, even if this process is killed.
@@ -862,6 +869,8 @@ def make_handler(port, only=None, chats=(), groups=None):
             if not ch:
                 if u.path == "/":
                     return self._page("unified.html")
+                if u.path == "/api/voice":
+                    return self._json({"missing": voice_missing()})
                 if u.path == "/api/chats":
                     return self._json({"chats": [{"id": c.id, "name": c.name, "theme": c.theme, "can": groups.can_join(c)}
                                                  for c in chats] + [self._group(g) for g in list(groups.all.values())]})

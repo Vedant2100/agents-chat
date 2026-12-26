@@ -46,13 +46,16 @@ To see the setup page again, right-click the icon and choose **Options**. After 
 the extension's card, then reopen the sidebar.
 
 ### 4. Talk instead of type (optional)
-Speech is turned into text on your Mac. The model is a 574 MB download.
+For the microphone in your agents' message box. Speech is turned into text on your Mac by Whisper, which needs two things: the program,
+from [Homebrew](https://brew.sh), and its speech model, a 574 MB download. Run these in Terminal:
 ```bash
 brew install whisper-cpp
 ```
 ```bash
 curl -L --create-dirs -o "$HOME/Library/Application Support/InstinctChat/models/ggml-large-v3-turbo-q5_0.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
 ```
+The extension's setup page says **Ready** next to Voice typing when both are there. ChatGPT, Claude and Muse use their own dictation, not this.
+
 Allow the microphone on the extension's setup page for the sidebar, and when the browser asks for the web page. The browser itself must
 also be on in System Settings > Privacy & Security > Microphone.
 
@@ -86,21 +89,21 @@ If the name is ambiguous, set `"handle"` to the phone number or email.
 - **Reply to a highlight:** select part of their message, then type, talk or click Reply. The selected
   text is sent above your reply so the agent knows what you mean.
 - **Reactions:** tapbacks and emoji reactions show on the message they belong to (view only).
-- **Background:** the star field from vedant2100.github.io, built into `index.html`, with light and dark versions.
+- **Background:** a star field, built into `index.html`, with light and dark versions.
   (`/wallpaper` still serves the Mac desktop picture, but the page no longer uses it.)
 
 ## All chats on one page
 `unified.html` (port set by `"unified"` in `chats.json`) shows one agent at a time, each in its own copy of `index.html`.
 
 - **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
-- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** switch chats while the box is empty. In the sidebar they go on to the sites and
+- **↑** and **↓** switch chats while the box is empty. In the sidebar they go on to the sites and
   notes; press **Enter** to type in one.
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
 
 **The list:** agents and groups sit on the left. **⌘B** hides or shows it.
-**Set agents aside:** drag one to the bottom of the list, or right-click it; do the same to bring it back. Dragging within the list reorders it.
-Agents set aside still get messages and show their red dot, but the arrows, empty Enter, `@all` and the title's count skip them.
+**Set rows aside:** drag one to the bottom of the list, or right-click it; do the same to bring it back. Dragging within the list reorders it, sites and notes included.
+Agents set aside still get messages and show their red dot, but the arrows, `@all` and the title's count skip them.
 
 **Groups:** **+** makes a real iMessage group. Pick agents, add phone numbers or emails, and Messages opens with everyone filled in;
 press send there once and the group opens here. Picking the same people again opens the group that exists.
@@ -120,7 +123,7 @@ the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 **Ask an agent:** highlight text on any page, right-click and choose **Ask an agent**. The text and the page's address go into the message box of
 the agent on screen, for you to add to and send. The extension sees only what you highlighted.
 
-**Notes:** the last item in the list. Type, paste or drop images, and press **+** for another note. They save as you type and stay in this
+**Notes:** an item in the list. Type, and paste or drop images. While notes are open, **+** in the list adds another. They save as you type and stay in this
 browser. Reloading or updating the extension keeps them; **removing the extension deletes them**.
 
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its
