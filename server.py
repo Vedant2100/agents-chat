@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 HOME = os.path.expanduser("~")
 HERE = os.path.dirname(os.path.abspath(__file__))
+SIDEBAR = "locmgokjcfhgkkdmaikmkpppmfgbalod"  # the id that "key" in extension/manifest.json gives the sidebar; no other page may embed the chats
 DB = os.environ.get("INSTINCT_DB", f"{HOME}/Library/Messages/chat.db")
 AB_GLOB = os.environ.get("INSTINCT_AB", f"{HOME}/Library/Application Support/AddressBook/**/*.abcddb")
 DRY_RUN = os.environ.get("INSTINCT_DRYRUN") == "1"
@@ -828,7 +829,8 @@ def make_handler(port, only=None, chats=(), groups=None):
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Security-Policy",
                              "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                             "script-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:")
+                             "script-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:; "
+                             f"frame-ancestors 'self' chrome-extension://{SIDEBAR}")
             self.send_header("Content-Length", str(len(b)))
             self.end_headers()
             self.wfile.write(b)

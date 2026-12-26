@@ -48,11 +48,23 @@ Agents that text from a business account can't join groups, and some may ignore 
 
 The layout is kept per browser, and separately in the Mac app.
 
+**ChatGPT, Claude and Muse** are links to their real sites, under the agents. They open in a tab.
+
+## Sidebar
+`extension/` puts the page above in the browser's sidebar, next to whatever tab is open. There, ChatGPT, Claude and Muse open inside
+the sidebar too, beside the list; click an agent to go back. ⌘-click opens one in a tab. If you are signed in to a site in the browser,
+the sidebar uses that. It works in Chrome, Brave and other Chromium browsers with extension sidebars (116 or later), on this Mac only.
+
+1. Open the browser's extensions page (`brave://extensions` or `chrome://extensions`) and turn on **Developer mode**.
+2. Click **Load unpacked** and pick the `extension` folder. Click its icon to open or close the sidebar.
+
+Those sites tell browsers not to show them inside another page. The extension lifts that for the sidebar only, by removing two of their
+security headers there (`X-Frame-Options` and `Content-Security-Policy`); tabs keep both. That needs access to those three sites and no others,
+and the extension reads nothing from them.
+
 ## Mac app
 `mac/build.sh <folder>` builds `Agents.app`: the page above in its own window, with a count on the Dock icon.
 
-- **ChatGPT, Claude and Muse** are their real sites, listed under the agents. They refuse to load inside a web page, so a browser doesn't list them.
-  The app adds no scripts to them and reads nothing from them; the title bar shows the address on screen. You sign in there yourself.
 - **⌥⌘A** shows or hides it from anywhere on the Mac.
 - Rebuilding changes the app's signature, so macOS asks for the microphone again.
 
