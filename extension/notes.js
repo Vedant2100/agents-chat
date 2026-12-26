@@ -54,14 +54,10 @@ function remove(el){  // leaves Undo in its place until something else is delete
 function add(){
   const last=$('notes').lastElementChild;
   if(last?.note&&!last.note.text.trim()&&!last.images.length)return last.firstChild.focus();  // there is an empty one already
-  if(count()>=MOST)return;
   const el=card({id:crypto.randomUUID(),at:Date.now(),text:''});
   $('notes').append(el);fit(el.firstChild);el.firstChild.focus();el.scrollIntoView({block:'nearest'});
 }
-const MOST=6,count=()=>document.querySelectorAll('article').length;
 function atLeastOne(){if(!document.querySelector('article,.gone'))add()}
-new MutationObserver(tell).observe($('notes'),{childList:true});
-function tell(){parent.postMessage({full:count()>=MOST},location.origin)}  // + is in the list, which this turns off when there is no room
 async function load(){
   const [notes,images]=await db('readonly',(n,s)=>[n.getAll(),s.getAll()]).then(r=>r.map(q=>q.result.sort((a,b)=>a.at-b.at)));
   const busy=document.activeElement.closest('article');  // the one being typed in here stays as it is

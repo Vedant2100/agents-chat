@@ -123,7 +123,7 @@ the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 **Ask an agent:** highlight text on any page, right-click and choose **Ask an agent**. The text and the page's address go into the message box of
 the agent on screen, for you to add to and send. The extension sees only what you highlighted.
 
-**Notes:** an item in the list. Type, and paste or drop images. While notes are open, **+** in the list adds another, up to 6. They save as you type and stay in this
+**Notes:** an item in the list. Type, and paste or drop images. While notes are open, **+** in the list adds another. They save as you type and stay in this
 browser. Reloading or updating the extension keeps them; **removing the extension deletes them**.
 
 Links between a site's own pages stay in the sidebar; links to anywhere else open in a tab. Click a site's icon again to go back to its

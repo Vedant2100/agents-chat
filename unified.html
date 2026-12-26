@@ -64,7 +64,6 @@ nav hr{flex:none;height:2px;margin:0 6px;border:0;border-radius:1px;background:v
 #foot{flex:none;display:flex;gap:2px;margin-top:5px}
 #foot button,#open{width:40px;height:40px;padding:0;border-radius:50%}
 #foot svg,#open svg{width:18px;height:18px;display:block;margin:auto}
-#foot :disabled{opacity:.35;background:none;cursor:default}
 #foot [aria-expanded=true]{background:var(--line);color:var(--ink)}
 #open{position:absolute;z-index:2;top:14px;left:14px;width:50px;height:50px}
 body:not(.closed) #open,body:not(.site) #again,nav:has([data-site=notes][aria-current])~#foot #again{display:none}
@@ -196,7 +195,7 @@ const hub=window.hub={
    this page says which one and where the list ends, and the sidebar does the rest. */
 const site={
   on:null,  // the one on screen, '' for none
-  full:false,groups:true,  // no room for another note; the server can make groups
+  groups:true,  // the server can make groups
   show(id,keys){  // keys: the arrows got here, so stay in the list to keep going; Enter goes in
     if(parent===window||site.on===id)return;
     if(id){hideCards();hub.chat(hub.active)?.leave();tabs.get(hub.active)?.btn.removeAttribute('aria-current')}
@@ -214,7 +213,6 @@ addEventListener('resize',()=>{if(site.on)site.place()});
 addEventListener('message',e=>{  // from the sidebar: ⌘B in the notes, or text highlighted on a web page for the agent on screen
   if(parent===window||e.source!==parent||!e.origin.startsWith('chrome-extension://')||!hub.active)return;
   if(e.data.toggle)return hub.toggle();
-  if('full' in e.data){site.full=e.data.full;return plus()}
   if(!e.data.ask)return;
   hideCards();hub.show(hub.active);
   const {text,from}=e.data.ask,frame=tabs.get(hub.active).frame,go=()=>hub.chat(hub.active).ask(text,from);
@@ -318,8 +316,8 @@ $('new').onsubmit=async e=>{
 };
 $('add').onclick=()=>{if(site.on==='notes')return parent.postMessage({note:true},'*');if($('new').hidden)newGroup();card('new')};
 function plus(){  // beside the notes, + adds a note
-  const n=site.on==='notes',l=n?(site.full?'6 notes is the most':'New note'):'New group',b=$('add');
-  b.title=l;b.setAttribute('aria-label',l);b.disabled=n&&site.full;b.hidden=!n&&!site.groups;
+  const n=site.on==='notes',l=n?'New note':'New group',b=$('add');
+  b.title=l;b.setAttribute('aria-label',l);b.hidden=!n&&!site.groups;
 }
 function face(m){
   if(!m.id){const e=document.createElement('span');e.className='face';e.textContent=(/[a-z]/i.exec(m.name)||['#'])[0].toUpperCase();return e}

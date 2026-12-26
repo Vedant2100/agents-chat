@@ -2,7 +2,7 @@
 const SITES={chatgpt:'https://chatgpt.com/',claude:'https://claude.ai/new',muse:'https://muse.ai/',notes:'notes.html'};
 const chats=document.getElementById('chats'),home=new URL(chats.src).origin,opened={},ready=allowSites();
 addEventListener('message',e=>{
-  if(e.origin===location.origin&&e.source===opened.notes?.contentWindow)return chats.contentWindow.postMessage(e.data,home);  // ⌘B in the notes, or whether they are full
+  if(e.origin===location.origin&&e.source===opened.notes?.contentWindow)return e.data.toggle&&chats.contentWindow.postMessage({toggle:true},home);  // ⌘B in the notes
   if(e.source!==chats.contentWindow||e.origin!==home)return;
   const {site:id,left,focus,mic,again,reload,note,ready:up}=e.data;
   if(note){opened.notes?.focus();return opened.notes?.contentWindow.postMessage({note:true},location.origin)}
