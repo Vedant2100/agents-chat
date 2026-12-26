@@ -38,9 +38,7 @@ article{padding:18px 16px 68px;scroll-padding-bottom:68px;cursor:text}  /* the l
 #home button:focus{outline:0;background:var(--line)}
 textarea{display:block;width:100%;min-height:22px;padding:0;border:0;outline:0;background:none;color:inherit;font:inherit;resize:none;overflow:hidden;field-sizing:content}
 textarea::placeholder{color:var(--muted);opacity:1}
-.pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.pics:empty{display:none}
-figure{position:relative;margin:0}
+figure{position:relative;width:fit-content;max-width:100%;margin:8px 0}
 figure img{display:block;max-width:100%;border-radius:12px}
 figure .quiet{position:absolute;top:4px;right:4px;background:var(--panel);color:var(--ink);opacity:0}
 figure:is(:hover,:focus-within) .quiet{opacity:1}
