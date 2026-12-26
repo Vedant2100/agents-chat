@@ -61,7 +61,7 @@ const grows=CSS.supports('field-sizing','content'),fit=t=>{if(!grows){t.style.he
 function card(note,images=[]){  // note: {id,at,text}
   const el=document.createElement('article'),t=document.createElement('textarea'),pics=document.createElement('div');
   el.id=note.id;el.note=note;el.images=images;
-  t.value=note.text;t.rows=1;t.placeholder='Note';t.setAttribute('aria-label','Note');
+  t.value=images.length?note.text.trimEnd():note.text;t.rows=1;t.placeholder='Note';t.setAttribute('aria-label','Note');
   t.oninput=()=>{note.text=t.value;fit(t);fresh=false;undo=null;bar();save(n=>n.put(note))};
   pics.className='pics';
   const draw=()=>{
@@ -75,7 +75,11 @@ function card(note,images=[]){  // note: {id,at,text}
   };
   el.addImages=files=>{
     const add=files.map((blob,k)=>({id:crypto.randomUUID(),note:note.id,at:Date.now()+k,blob}));
+    if(t.value!==t.value.trimEnd()){  // blank lines at the end would push the images out of sight
+      const at=t.selectionStart;note.text=t.value=t.value.trimEnd();t.setSelectionRange(at,at);fit(t);
+    }
     images.push(...add);draw();undo=null;bar();
+    const f=pics.lastChild,i=f.querySelector('img');i.decode().catch(()=>{}).then(()=>f.scrollIntoView({block:'nearest'}));  // so it's clear it arrived
     save((n,s)=>{n.put(note);for(const {url,...im} of add)s.put(im)});
   };
   el.update=(text,now)=>{  // from another browser
