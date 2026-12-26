@@ -48,7 +48,7 @@ set `"handle"` to its number or email, then restart the chats.
 - Drag the list to reorder it. Right-click something to set it aside.
 - On any page, highlight text, right-click and choose **Ask an agent**.
 - The arrow at the bottom of the list exports the open chat as a file. The one in the notes exports them all.
-- Notes live in the extension. **Removing it deletes them**, so export them first.
+- Notes are kept on your Mac, so every browser with the extension shows the same ones, and removing it doesn't delete them.
 
 ## Privacy
 The chats are served to this Mac only, with no account or cloud. To show ChatGPT, Claude and Muse in the sidebar, the extension removes two
