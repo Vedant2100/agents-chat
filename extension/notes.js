@@ -56,85 +56,116 @@ function fail(e){
   p.id='err';p.setAttribute('role','alert');if(p.textContent!==t)p.textContent=t;if(!p.isConnected)$('notes').before(p);
 }
 const quiet=(label,html)=>{const b=document.createElement('button');b.type='button';b.className='quiet';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=html;return b};
-const grows=CSS.supports('field-sizing','content'),fit=t=>{if(!grows){t.style.height='';t.style.height=t.scrollHeight+'px'}};
-
-// An image has a line of its own in the text, ![](its id), so it stays where it was put. Any the text doesn't mention come after it.
-const MARK=/^!\[\]\(([\w-]+)\)$/,words=t=>t.split('\n').filter(l=>!MARK.test(l)).join('\n').trim();
-function split(text,images){  // text, image, text, image, text
-  const known=new Map(images.map(i=>[i.id,i])),out=[[]];
-  for(const l of text.split('\n')){
-    const id=l.match(MARK)?.[1],im=known.get(id);
-    if(im){out.push(im,[]);known.delete(id)}else if(!id)out.at(-1).push(l);
+// A note is one text. An image in it is saved as ![](its id), where it was put; any the text doesn't mention come after it.
+const MARK=/!\[\]\(([\w-]{36})\)/g,words=t=>t.replace(MARK,'').trim();
+const flat=n=>{
+  let out='',open=false;  // open: the last thing was a block, so what follows starts a line
+  for(const c of n.childNodes){
+    const block=/^(DIV|P)$/.test(c.nodeName),t=c.nodeType===3?c.data:c.nodeName==='IMG'?`![](${c.dataset.id})`:c.nodeName==='BR'?'\n':block?flat(c).replace(/\n$/,''):flat(c);
+    if(open||block&&out&&!out.endsWith('\n'))out+='\n';
+    out+=t;open=block;
   }
-  const rest=[...known.values()];
-  if(rest.length){while(out.at(-1).length&&!out.at(-1).at(-1).trim())out.at(-1).pop()}
-  for(const im of rest)out.push(im,[]);
-  return out.map(b=>Array.isArray(b)?b.join('\n'):b);
-}
+  return out;
+};
+const seen=new Map();  // every image shown so far, so undo and paste can bring one back
 function card(note,images=[]){  // note: {id,at,text}
-  const el=document.createElement('article');
-  el.id=note.id;el.note=note;el.images=images;
-  el.fields=()=>[...el.querySelectorAll('textarea')];
-  el.whole=()=>[...el.children].map(b=>b.im?`![](${b.im.id})`:b.value).join('\n');
-  const field=value=>{
-    const t=document.createElement('textarea');
-    t.value=value;t.rows=1;t.setAttribute('aria-label','Note');
-    t.oninput=()=>{fit(t);fresh=false;undo=null;note.text=el.whole();bar();save(n=>n.put(note))};
-    return t;
-  };
+  const el=document.createElement('article'),box=document.createElement('div'),x=quiet('Remove image',X);
+  el.id=note.id;el.note=note;el.images=images;el.box=box;
+  box.contentEditable='plaintext-only';box.setAttribute('role','textbox');box.setAttribute('aria-multiline','true');box.setAttribute('aria-label','Note');
+  x.hidden=true;
+  el.whole=()=>flat(box).replace(/\n$/,'');  // a last line break only holds the empty line open
   const picture=im=>{
-    const f=document.createElement('figure'),a=document.createElement('a'),i=new Image(),d=quiet('Remove image',X);
-    im.url??=URL.createObjectURL(im.blob);f.im=im;
-    a.href=im.url;a.target='_blank';a.title='Open image';i.src=im.url;i.alt='';a.append(i);
-    d.onclick=()=>el.remove1(f);
-    f.append(a,d);return f;
+    seen.set(im.id,im);im.url??=URL.createObjectURL(im.blob);
+    const i=new Image();i.src=im.url;i.alt='';i.dataset.id=im.id;i.title='Open image';return i;
   };
   const draw=()=>{
-    const was=el.fields(),k=was.indexOf(document.activeElement),at=was[k]?.selectionStart;
-    el.replaceChildren(...split(note.text,images).map(b=>typeof b==='string'?field(b):picture(b)));
-    const all=el.fields(),t=k<0?null:all[Math.min(k,all.length-1)];
-    if(all.length===1)all[0].placeholder='Note';
-    all.forEach(fit);if(t){t.focus({preventScroll:true});t.setSelectionRange(at,at)}
+    const known=new Map(images.map(i=>[i.id,i]));let text=note.text.replace(MARK,(m,id)=>known.has(id)?m:'');
+    const rest=images.filter(i=>!text.includes(`![](${i.id})`));
+    if(rest.length)text=[text.trimEnd(),...rest.map(i=>`![](${i.id})`),''].join('\n').replace(/^\n/,'');
+    box.replaceChildren(...text.split(MARK).map((t,k)=>k%2?picture(known.get(t)):t).filter(t=>t!==''));
+    if(!text||text.endsWith('\n'))box.append(document.createElement('br'));
+    x.hidden=true;
+  };
+  const blank=()=>box.toggleAttribute('data-blank',!el.whole());
+  box.oninput=()=>{
+    if(box.querySelector(':scope :not(img,br)')){const at=el.caret();note.text=el.whole();draw();el.place(at)}  // some browsers wrap lines in blocks
+    note.text=el.whole();x.hidden=true;fresh=false;undo=null;blank();
+    const now=[...box.querySelectorAll('img')].map(i=>seen.get(i.dataset.id)),added=now.filter(i=>!images.includes(i)),gone=images.filter(i=>!now.includes(i));
+    images.splice(0,images.length,...now);bar();
+    save((n,s)=>{n.put(note);for(const {url,...im} of added)s.put(im);for(const im of gone)s.delete(im.id)});
+  };
+  el.caret=()=>{  // how far into the text the cursor is; null when it isn't here
+    const q=getSelection();if(!q.rangeCount||!box.contains(q.focusNode))return null;
+    const g=document.createRange();g.setStart(box,0);g.setEnd(q.focusNode,q.focusOffset);return flat(g.cloneContents()).length;
+  };
+  el.place=at=>{
+    const g=document.createRange();g.selectNodeContents(box);g.collapse(false);
+    const walk=n=>{for(const c of n.childNodes){
+      const len=c.nodeType===3?c.data.length:c.nodeName==='IMG'||c.nodeName==='BR'?flat({childNodes:[c]}).length:null;
+      if(len===null){if(walk(c))return true;continue}
+      if(at<=0||c.nodeType===3&&at<=len){c.nodeType===3?g.setStart(c,Math.max(0,at)):g.setStartBefore(c);g.collapse(true);return true}
+      at-=len;
+    }};
+    walk(box);const q=getSelection();q.removeAllRanges();q.addRange(g);
+  };
+  el.focusAt=(at=el.whole().length)=>{box.focus({preventScroll:true});el.place(at)};
+  const html=t=>t.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;');
+  el.insert=(text,pics)=>{  // text with marks for pics, as one step ⌘Z can take back
+    if(!box.contains(getSelection().focusNode))el.focusAt();
+    pics.forEach(picture);
+    box.contentEditable='true';  // plain text only would leave the images out
+    document.execCommand('insertHTML',false,html(text).replace(MARK,(m,id)=>`<img data-id="${id}" src="${seen.get(id).url}" alt="" title="Open image">`));
+    box.contentEditable='plaintext-only';
   };
   el.addImages=files=>{  // where the cursor is, or at the end; writing goes on under them
-    const l=el.fields(),t=l.includes(document.activeElement)?document.activeElement:l.at(-1);
+    if(!box.contains(getSelection().focusNode))el.focusAt();
+    if(!getSelection().isCollapsed)document.execCommand('delete');
+    const at=el.caret(),all=flat(box),before=all.slice(0,at),after=all.slice(at);
     const add=files.map((blob,k)=>({id:crypto.randomUUID(),note:note.id,at:Date.now()+k,blob}));
-    const before=t.value.slice(0,t.selectionStart).replace(/\n$/,''),next=field(t.value.slice(t.selectionEnd).replace(/^\n/,''));
-    t.value=before;t.placeholder='';
-    t.after(...add.flatMap((im,k)=>[...k?[field('')]:[],picture(im)]),next);
-    images.push(...add);note.text=el.whole();undo=null;fresh=false;fit(t);fit(next);bar();
-    save((n,s)=>{n.put(note);for(const {url,...im} of add)s.put(im)});
-    next.focus({preventScroll:true});next.setSelectionRange(0,0);
-    const f=next.previousElementSibling;
-    f.querySelector('img').decode().catch(()=>{}).then(()=>{f.scrollIntoView({block:'nearest'});next.scrollIntoView({block:'nearest'})});
+    const top=before&&!before.endsWith('\n')?'\n':'',marks=add.map(i=>`![](${i.id})`).join('\n');
+    const next=after.replace(/\n$/,'');
+    el.insert(top+marks+(next.startsWith('\n')?'':'\n'),add);
+    if(!next&&!el.whole().endsWith('\n')){box.append(document.createElement('br'));box.oninput()}  // hold the line under it open
+    el.place(at+top.length+marks.length+1);
+    const i=box.querySelector(`[data-id="${add.at(-1).id}"]`);
+    i?.decode().catch(()=>{}).then(()=>{i.scrollIntoView({block:'nearest'});el.reveal()});
   };
-  el.remove1=f=>{  // the text on either side of the image becomes one again
-    const old=note.text=el.whole(),{im}=f,a=f.previousElementSibling,b=f.nextElementSibling,at=a.value.length+(a.value&&b.value?1:0);
-    a.value+=(a.value&&b.value?'\n':'')+b.value;f.remove();b.remove();
-    images.splice(images.indexOf(im),1);note.text=el.whole();fit(a);if(el.fields().length===1)a.placeholder='Note';
-    save((n,s)=>{n.put(note);s.delete(im.id)});
-    a.focus();a.setSelectionRange(at,at);
-    undo=()=>{
-      undo=null;note.text=old;images.push(im);draw();bar();
-      const {url,...keep}=im;save((n,s)=>{n.put(note);s.put(keep)});rest();
-    };
-    bar();
+  el.reveal=()=>{  // the line with the cursor, clear of the corner
+    const g=getSelection();if(!g.rangeCount)return;
+    const m=g.getRangeAt(0).cloneRange(),r=m.getClientRects()[0]||(m.startContainer.childNodes?.[m.startOffset]||m.startContainer.parentElement).getBoundingClientRect(),low=r.top+22-(el.getBoundingClientRect().bottom-68);
+    if(low>0)el.scrollTop+=low;
   };
   el.update=(text,now)=>{  // from another browser
     if(text===note.text&&now.map(i=>i.id).sort().join()===images.map(i=>i.id).sort().join())return false;
-    note.text=text;images.splice(0,images.length,...now);
-    const next=split(text,images),have=[...el.children];
-    if(next.length===have.length&&next.every((b,k)=>typeof b==='string'?!have[k].im:have[k].im?.id===b.id))have.forEach((t,k)=>{
-      if(t.im||t.value===next[k])return;
-      const at=t.selectionStart;t.value=next[k];t.setSelectionRange(at,at);fit(t);
-    });else draw();
+    const at=document.activeElement===box?el.caret():null;
+    note.text=text;images.splice(0,images.length,...now);draw();blank();
+    if(at!==null)el.place(at);
     return true;
   };
-  el.onclick=e=>{  // beside or below the text
-    if(e.target!==el)return;
-    const l=el.fields();(l.find(t=>t.getBoundingClientRect().bottom>=e.clientY)||l.at(-1)).focus();
+  const carry=e=>{  // copying keeps the images for pasting into a note
+    const q=getSelection();if(q.isCollapsed)return;
+    e.preventDefault();const t=flat(q.getRangeAt(0).cloneContents());
+    e.clipboardData.setData('text/plain',t.replace(MARK,''));e.clipboardData.setData('text/x-agents-note',t);
+    if(e.type==='cut')document.execCommand('delete');
   };
-  draw();return el;
+  box.addEventListener('copy',carry);box.addEventListener('cut',carry);
+  box.addEventListener('dragstart',e=>e.preventDefault());
+  let over=null;
+  el.onmouseover=e=>{
+    if(e.target.nodeName!=='IMG')return x.hidden=!x.contains(e.target);
+    over=e.target;x.hidden=false;x.style.top=`${over.offsetTop+4}px`;x.style.left=`${over.offsetLeft+over.offsetWidth-36}px`;
+  };
+  el.onmouseleave=()=>{x.hidden=true};
+  x.onmousedown=e=>e.preventDefault();
+  x.onclick=()=>{  // with the line it was on
+    const g=document.createRange(),n=over.nextSibling;box.focus({preventScroll:true});g.selectNode(over);if(n?.nodeType===3&&n.data[0]==='\n')g.setEnd(n,1);
+    const q=getSelection();q.removeAllRanges();q.addRange(g);document.execCommand('delete');
+  };
+  el.onclick=e=>{
+    if(e.target.nodeName==='IMG'&&getSelection().isCollapsed){const a=document.createElement('a');a.href=e.target.src;a.target='_blank';a.click()}
+    else if(e.target===el)el.focusAt();  // the empty part of the page
+  };
+  draw();blank();el.append(box,x);return el;
 }
 const strip=$('notes'),home=$('home');
 let cur=null,last=null,undo=null,fresh=false;  // the page on screen; the note last on it; what brings back the last one deleted; fresh: just arrived, so left and right turn pages
@@ -151,7 +182,7 @@ function arrive(el,focus=true){
   bar();if(focus)rest();
 }
 function rest(){  // where the keyboard goes on this page
-  (cur===home?home.children[Math.max(0,titled().indexOf(last))]:cur?.fields().at(-1))?.focus({preventScroll:true});
+  if(cur===home)home.children[Math.max(0,titled().indexOf(last))]?.focus({preventScroll:true});else if(document.activeElement!==cur?.box)cur?.focusAt();
 }
 strip.addEventListener('scrollend',e=>{
   if(e.target!==strip||!strip.clientWidth||!cur)return;
@@ -210,7 +241,6 @@ function show(notes){  // what the server has, keeping the pages, the cursor and
   for(const el of was)if(!list.includes(el)){el.remove();changed=true}
   list.forEach((el,k)=>{if(strip.children[k+1]!==el)strip.insertBefore(el,strip.children[k+1]||null)});
   if(!changed&&!first)return;
-  list.forEach(a=>a.fields().forEach(fit));
   if(!last?.isConnected)last=null;
   if(!cur?.isConnected||first&&blank)return list.length?arrive(list.length>1?home:list[0],document.hasFocus()):add();
   const at=[...home.children].indexOf(document.activeElement);
@@ -220,11 +250,10 @@ function show(notes){  // what the server has, keeping the pages, the cursor and
 /* Export: one Markdown file, or a zip of it and the images when there are any. */
 async function exportAll(){
   const files=[],text=titled().map(el=>{
-    const lines=el.whole().trim().split('\n'),title=MARK.test(lines[0])?'Image':lines.shift();
-    const body=lines.map(l=>{
-      const im=el.images.find(i=>i.id===l.match(MARK)?.[1]);if(!im)return l;
-      const name=`images/${files.length+1}.${im.blob.type.split('/')[1]?.replace('jpeg','jpg').replace(/\W.*/,'')||'png'}`;files.push([name,im.blob]);return `\n![](${name})\n`;
-    }).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+    const lines=el.whole().trim().split('\n'),title=words(lines[0])===lines[0].trim()?lines.shift():'Image';
+    const body=lines.join('\n').replace(MARK,(m,id)=>{
+      const {blob}=el.images.find(i=>i.id===id),name=`images/${files.length+1}.${blob.type.split('/')[1]?.replace('jpeg','jpg').replace(/\W.*/,'')||'png'}`;files.push([name,blob]);return `\n![](${name})\n`;
+    }).replace(/\n{3,}/g,'\n\n').trim();
     return [`# ${title}`,`*${new Date(el.note.at).toLocaleString([],{dateStyle:'long',timeStyle:'short'})}*`,body].filter(Boolean).join('\n\n');
   }).join('\n\n---\n\n')+'\n';
   const d=new Date(),name=`Notes ${d.getFullYear()}-${`${d.getMonth()+1}`.padStart(2,0)}-${`${d.getDate()}`.padStart(2,0)}`,md=new Blob([text],{type:'text/markdown'});
@@ -250,10 +279,14 @@ addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data.home)titles()});
 const pictures=d=>[...d.files].filter(f=>f.type.startsWith('image/')&&f.size<=1e8);
 const put=f=>{if(cur===home)add();cur?.addImages(f)};
-addEventListener('paste',e=>{const f=pictures(e.clipboardData);if(f.length){e.preventDefault();put(f)}});
+addEventListener('paste',e=>{const f=pictures(e.clipboardData);if(f.length){e.preventDefault();return put(f)}
+  const t=e.clipboardData.getData('text/x-agents-note')||e.clipboardData.getData('text/plain').replace(MARK,'');if(!t||cur===home||!cur)return;
+  e.preventDefault();const add=[];
+  cur.insert(t.replace(MARK,(m,id)=>{const im=seen.get(id);if(!im)return '';const c={id:crypto.randomUUID(),note:cur.note.id,at:Date.now()+add.length,blob:im.blob};add.push(c);return `![](${c.id})`}).replace(/\r\n?/g,'\n'),add);
+});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{const f=pictures(e.dataTransfer);if(f.length){e.preventDefault();put(f)}else if(e.dataTransfer.files.length)e.preventDefault()});
-addEventListener('resize',()=>{if(cur){all().forEach(a=>a.fields().forEach(fit));align()}});
+addEventListener('resize',()=>{if(cur){align()}});
 addEventListener('pointerdown',()=>{fresh=false});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b'&&(e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey){e.preventDefault();if(!e.repeat)parent.postMessage({toggle:true},location.origin)}});
 addEventListener('keydown',e=>{  // up and down pick a title; left and right turn pages, except inside text being edited
@@ -265,15 +298,8 @@ addEventListener('keydown',e=>{  // up and down pick a title; left and right tur
     if(x===1&&t.parentNode===home){e.preventDefault();t.click()}
     return;
   }
-  const l=cur.fields(),k=l.indexOf(t);
-  if(k<0)return x&&!e.repeat?step(x):undefined;
-  const cut={Backspace:-1,Delete:1}[e.key],d=x||y||cut,edge=d&&t.selectionStart===t.selectionEnd&&t.selectionStart===(d===1?t.value.length:0);
-  if(edge&&l[k+d]&&!(x&&fresh)){  // past an image, or taking it out
-    e.preventDefault();fresh=false;
-    if(cut)return cur.remove1(d===1?t.nextElementSibling:t.previousElementSibling);
-    const to=l[k+d],at=d===1?0:to.value.length;to.focus();return to.setSelectionRange(at,at);
-  }
-  if(x&&(fresh||edge)){e.preventDefault();if(!e.repeat)step(x)}
+  if(t!==cur.box)return x&&!e.repeat?step(x):undefined;
+  if(x&&(fresh||getSelection().isCollapsed&&(x===1?cur.caret()>=cur.whole().length:!cur.caret()))){e.preventDefault();if(!e.repeat)step(x)}
   else if(!x)fresh=false;
 });
 addEventListener('focus',()=>{sync();if(document.activeElement===document.body)rest()});
