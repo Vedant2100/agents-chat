@@ -562,6 +562,48 @@ def wallpaper():
     return v
 
 
+# ---------------------------------------------------------------- notes
+
+def notes_db():
+    """The sidebar's notes, in one place for every browser on this Mac. `with` it to save or roll back, then close it."""
+    os.makedirs(STATE_DIR, exist_ok=True)
+    p = os.path.join(STATE_DIR, "notes.db")
+    os.close(os.open(p, os.O_RDWR | os.O_CREAT, 0o600))
+    c = sqlite3.connect(p, timeout=10)
+    c.execute("create table if not exists notes(id text primary key, at integer, text text)")
+    c.execute("create table if not exists images(id text primary key, note text, at integer, type text, data blob)")
+    return c
+
+
+def notes_list(seen):
+    """Every note with its images' ids, and a number that goes up with each change. Only the number if it is `seen`."""
+    c = notes_db()
+    try:
+        c.execute("begin")  # one moment in time
+        rev = c.execute("pragma user_version").fetchone()[0]
+        if seen == str(rev):
+            return {"rev": rev}
+        images = {}
+        for i, note in c.execute("select id, note from images order by at, id"):
+            images.setdefault(note, []).append(i)
+        return {"rev": rev, "notes": [{"id": i, "at": at, "text": text, "images": images.get(i, [])}
+                                      for i, at, text in c.execute("select id, at, text from notes order by at, id")]}
+    finally:
+        c.close()
+
+
+def notes_write(*statements):
+    c = notes_db()
+    try:
+        with c:
+            c.execute("begin immediate")
+            for q, args in statements:
+                c.execute(q, args)
+            c.execute(f"pragma user_version = {c.execute('pragma user_version').fetchone()[0] + 1}")
+    finally:
+        c.close()
+
+
 # ---------------------------------------------------------------- web
 
 def save_private(path, data):
@@ -885,6 +927,59 @@ def make_handler(port, chats, groups, note=None):
                     groups.found(self.ch)
             return self.ch.chat
 
+        def _notes_get(self, u):
+            if u.path == "/api/notes":
+                return self._json(notes_list((parse_qs(u.query).get("rev") or [""])[0]))
+            c = notes_db()
+            try:
+                r = c.execute("select type, data from images where id = ?", (u.path.rsplit("/", 1)[1],)).fetchone()
+            finally:
+                c.close()
+            if not r:
+                return self._json({"error": "not found"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", r[0])
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")  # an SVG can hold scripts
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(r[1])))
+            self.end_headers()
+            self.wfile.write(r[1])
+
+        def _notes_post(self, u):
+            """/api/notes takes {id, at, text}, or {id, gone} for a note or an image. /api/notes/<image id>?note=&at= takes the image."""
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_UPLOAD:
+                return self._json({"error": "too large (100 MB max)"}, 413)
+            b = self.rfile.read(n)
+            if len(b) != n:
+                return self._json({"error": "upload interrupted"}, 400)
+            try:
+                if u.path == "/api/notes":
+                    d = json.loads(b)
+                    i = d["id"]
+                    if d.get("gone"):
+                        do = [("delete from notes where id = ?", (i,)), ("delete from images where id = ? or note = ?", (i, i))]
+                    else:
+                        do = [("insert or replace into notes values(?, ?, ?)", (i, int(d["at"]), str(d["text"])))]
+                else:
+                    q, i, t = parse_qs(u.query), u.path.rsplit("/", 1)[1], self.headers.get("Content-Type") or ""
+                    if not re.fullmatch(r"image/[\w.+-]+", t):
+                        raise ValueError
+                    do = [("insert or replace into images values(?, ?, ?, ?, ?)", (i, q["note"][0], int(q["at"][0]), t, b))]
+                if not re.fullmatch(r"[\w-]{1,64}", i):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self._json({"error": "bad request"}, 400)
+            notes_write(*do)
+            return self._json({"ok": True})
+
+        def _notes(self, how, u):
+            try:
+                return how(u)
+            except (sqlite3.Error, OSError) as e:
+                return self._json({"error": f"Can't reach your notes ({e})."}, 503)
+
         def do_GET(self):
             if self.headers.get("Host", "") not in hosts:
                 return self._json({"error": "forbidden"}, 403)
@@ -892,6 +987,8 @@ def make_handler(port, chats, groups, note=None):
             ch, path = self._route(u.path)
             self.ch = ch
             if not ch:
+                if re.match(r"/api/notes(/|$)", u.path):
+                    return self._notes(self._notes_get, u)
                 if u.path == "/":
                     return self._page("unified.html")
                 if u.path == "/api/voice":
@@ -961,10 +1058,13 @@ def make_handler(port, chats, groups, note=None):
 
         def do_POST(self):
             origin = self.headers.get("Origin")
-            if (self.headers.get("Host", "") not in hosts or self.headers.get("X-Instinct") != "1"
-                    or (origin and origin not in origins)):
-                return self._json({"error": "forbidden"}, 403)
             u = urlparse(self.path)
+            notes = re.match(r"/api/notes(/|$)", u.path)  # these come from the sidebar itself
+            if (self.headers.get("Host", "") not in hosts or self.headers.get("X-Instinct") != "1"
+                    or (origin and origin not in origins and not (notes and origin == f"chrome-extension://{SIDEBAR}"))):
+                return self._json({"error": "forbidden"}, 403)
+            if notes:
+                return self._notes(self._notes_post, u)
             ch, path = self._route(u.path)
             self.ch = ch
             if not ch and u.path == "/api/groups":
