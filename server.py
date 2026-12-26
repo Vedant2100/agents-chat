@@ -251,6 +251,25 @@ def reactions(chat_ids, limit=500):
     return out
 
 
+def export(ch):
+    """The whole conversation as Markdown. Attachments are listed by name."""
+    ms, rx = messages(ch.chat[0], limit=-1), reactions(ch.chat[0], limit=-1)
+    out, day = [f"# {ch.chat[3] or ch.name}", f"{len(ms)} messages, exported {time.strftime('%B %-d, %Y')}"], None
+    for m in ms:
+        t = time.localtime((m["t"] or 0) / 1000)
+        if t[:3] != day:
+            day = t[:3]
+            out.append(time.strftime("## %A, %B %-d, %Y", t))
+        who = "You" if m["me"] else ch.sender(m["h"])["name"] if ch.group else ch.name
+        lines = [f"**{who}**, {time.strftime('%-I:%M %p', t)}" + (" (not sent)" if m["failed"] else "")]
+        lines += [m["text"]] if m["text"] else []
+        lines += [f"[Attachment: {a['name']}]" for a in m["atts"]]
+        if m["id"] in rx:
+            lines.append("Reactions: " + " ".join(r["e"] for r in rx[m["id"]]))
+        out.append("\n\n".join(lines))
+    return "\n\n".join(out) + "\n"
+
+
 def newest_id():
     c = db()
     try:
@@ -801,7 +820,7 @@ class Groups:
             self.save()
 
 
-def make_handler(port, chats, groups):
+def make_handler(port, chats, groups, note=None):
     """The page with every chat at /, and each chat under /c/<id>/."""
     origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
     hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
@@ -879,7 +898,8 @@ def make_handler(port, chats, groups):
                     return self._json({"missing": voice_missing()})
                 if u.path == "/api/chats":
                     return self._json({"chats": [{"id": c.id, "name": c.name, "theme": c.theme, "can": groups.can_join(c)}
-                                                 for c in chats] + [self._group(g) for g in list(groups.all.values())]})
+                                                 for c in chats] + [self._group(g) for g in list(groups.all.values())],
+                                       "note": note})
                 return self._json({"error": "not found"}, 404)
             if path == "/":
                 attrs = f' data-theme="{ch.theme}"' if ch.theme else ""
@@ -907,6 +927,21 @@ def make_handler(port, chats, groups):
                                        "reactions": reactions(ch.chat[0])})
                 except sqlite3.Error as e:
                     return self._json({"error": "Can't read Messages right now."}, 503)
+            if path == "/api/export":
+                if not self._ready():
+                    return self._json({"error": ch.error}, 503)
+                try:
+                    b = export(ch).encode()
+                except sqlite3.Error:
+                    return self._json({"error": "Can't read Messages right now."}, 503)
+                name = re.sub(r'[\\/:"\x00-\x1f]+', " ", ch.name).strip()[:80] + time.strftime(" %Y-%m-%d.md")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(name)}")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                return self.wfile.write(b)
             if path == "/api/queue":
                 return self._json({"items": ch.queue_list(), "controls": True})
             if path == "/att":
@@ -1039,31 +1074,71 @@ def make_handler(port, chats, groups):
     return H
 
 
+CONFIG = os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))  # each person's own list, not in the repo
+
+
 def load_config():
-    with open(os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))) as f:
-        return json.load(f)
+    """(port, agents, what is wrong or None)"""
+    try:
+        with open(CONFIG, encoding="utf-8") as f:
+            d = json.load(f)
+        agents = d.get("chats") or []
+        if not all(isinstance(a["name"], str) and a["name"].strip() for a in agents):
+            raise KeyError
+        return (int(d.get("port") or d.get("unified") or 8764), agents,
+                None if agents else "No agents yet. Add the ones you text to chats.json.")
+    except FileNotFoundError:
+        return 8764, [], "No agents yet. Copy chats.example.json to chats.json and keep the ones you text."
+    except json.JSONDecodeError as e:
+        return 8764, [], f"chats.json has a mistake near line {e.lineno}."
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return 8764, [], "chats.json has a mistake. Compare it with chats.example.json."
 
 
-def main():
-    config = load_config()
-    port = int(config.get("port") or config.get("unified") or 8764)
+def changed():
+    try:
+        return os.stat(CONFIG).st_mtime_ns
+    except OSError:
+        return None
+
+
+def run():
+    """Serves until stopped. With no agents, returns None once chats.json changes, to start over with it."""
+    was = changed()
+    port, agents, note = load_config()
     try:  # first, so a second copy stops here and never sends from the queues
         srv = ThreadingHTTPServer(("127.0.0.1", port), None)
     except OSError as e:
         print(f"Port {port} is unavailable ({e}).")
         return 1
-    chats = [Chat(cfg) for cfg in config["chats"]]
+    chats = [Chat(cfg) for cfg in agents]
     for ch in chats:
         ch.load()
         threading.Thread(target=ch.run_queue, daemon=True).start()
         print(ch.name + (f"  (note: {ch.error})" if ch.error else ""))
-    srv.RequestHandlerClass = make_handler(port, chats, Groups(chats))
+    if note:
+        print(note)
+
+        def watch():
+            while changed() == was:
+                time.sleep(1)
+            srv.shutdown()
+        threading.Thread(target=watch, daemon=True).start()
+    srv.RequestHandlerClass = make_handler(port, chats, Groups(chats), note)
     print(f"Running at http://127.0.0.1:{port}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        pass
-    return 0
+        return 0
+    finally:
+        srv.server_close()
+
+
+def main():
+    while True:
+        code = run()
+        if code is not None:
+            return code
 
 
 if __name__ == "__main__":

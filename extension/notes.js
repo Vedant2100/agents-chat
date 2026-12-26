@@ -70,7 +70,8 @@ function bar(){  // the titles, and in the corner: which note this is, and delet
   }));
   home.hidden=t.length<2&&cur!==home;
   if(home.hidden!==was&&cur?.isConnected)align();
-  $('undo').hidden=!undo;$('delete').hidden=at<0||empty(cur);
+  $('undo').hidden=!undo;$('export').hidden=!!undo||!t.length;$('add').hidden=cur!==home&&empty(cur);
+  $('delete').hidden=at<0||empty(cur);
   for(const id of ['prev','at','next'])$(id).hidden=at<0||l.length<2;
   $('at').textContent=`${at+1} of ${l.length}`;$('at').disabled=home.hidden;
   $('prev').disabled=at<1&&home.hidden;$('next').disabled=at===l.length-1;
@@ -81,6 +82,8 @@ const titles=()=>{undo=null;if(!home.hidden)go(home,true)};
 $('prev').onclick=()=>step(-1);
 $('next').onclick=()=>step(1);
 $('at').onclick=titles;
+$('add').onclick=()=>{undo=null;add()};
+$('export').onclick=()=>exportAll();
 $('undo').onclick=()=>undo?.();
 $('delete').onclick=()=>{
   const el=cur,{note,images}=el,to=el.nextElementSibling||all()[all().indexOf(el)-1];
@@ -110,8 +113,33 @@ async function load(){
   const still=fresh;arrive(el,!!busy||document.hasFocus());if(busy)fresh=still;
   align();if(was)el.scrollTop=top;
 }
+/* Export: one Markdown file, or a zip of it and the images when there are any. */
+async function exportAll(){
+  const files=[],text=titled().map(({note,images})=>{
+    const [title,...rest]=note.text.trim().split('\n');
+    const pics=images.map(({blob})=>{const name=`images/${files.length+1}.${blob.type.split('/')[1]?.replace('jpeg','jpg').replace(/\W.*/,'')||'png'}`;files.push([name,blob]);return `![](${name})`});
+    return [`# ${title||'Image'}`,`*${new Date(note.at).toLocaleString([],{dateStyle:'long',timeStyle:'short'})}*`,rest.join('\n').trim(),...pics].filter(Boolean).join('\n\n');
+  }).join('\n\n---\n\n')+'\n';
+  const d=new Date(),name=`Notes ${d.getFullYear()}-${`${d.getMonth()+1}`.padStart(2,0)}-${`${d.getDate()}`.padStart(2,0)}`,md=new Blob([text],{type:'text/markdown'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(files.length?await zip([[name+'.md',md],...files]):md);
+  a.download=name+(files.length?'.zip':'.md');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+const crc=b=>{let c=-1;for(const x of b){c^=x;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}return ~c>>>0};
+async function zip(files){  // stored, not compressed: images already are
+  const out=[],dir=[];let at=0,size=0;
+  for(const [name,blob] of files){
+    const n=new TextEncoder().encode(name),b=new Uint8Array(await blob.arrayBuffer()),h=new DataView(new ArrayBuffer(26));
+    [[0,20,2],[2,2048,2],[4,0,2],[6,0,2],[8,33,2],[10,crc(b),4],[14,b.length,4],[18,b.length,4],[22,n.length,2],[24,0,2]].forEach(([o,v,w])=>w===2?h.setUint16(o,v,true):h.setUint32(o,v,true));
+    out.push(new Uint8Array([80,75,3,4]),h,n,b);
+    const tail=new DataView(new ArrayBuffer(14));tail.setUint32(10,at,true);
+    dir.push(new Uint8Array([80,75,1,2,20,0]),h,tail,n);
+    at+=30+n.length+b.length;size+=46+n.length;
+  }
+  const e=new DataView(new ArrayBuffer(18));e.setUint16(4,files.length,true);e.setUint16(6,files.length,true);e.setUint32(8,size,true);e.setUint32(12,at,true);
+  return new Blob([...out,...dir,new Uint8Array([80,75,5,6]),e],{type:'application/zip'});
+}
 others.onmessage=load;
-addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data){if(e.data.note){undo=null;add()}else if(e.data.home)titles()}});
+addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data.home)titles()});
 const pictures=d=>[...d.files].filter(f=>f.type.startsWith('image/'));
 const put=f=>{if(cur===home)add();cur?.addImages(f)};
 addEventListener('paste',e=>{const f=pictures(e.clipboardData);if(f.length){e.preventDefault();put(f)}});

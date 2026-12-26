@@ -10,16 +10,18 @@ You need a Mac signed in to iMessage, a conversation already started with each a
 ```text
 Set up https://github.com/Vedant2100/agents-chat on this Mac by following its README.
 Clone it into my home folder; if it's already there, stop and ask.
-Ask which agents I text and their exact names in Messages, and keep only those in chats.json.
+Copy chats.example.json to chats.json. Ask which agents I text and their exact names in Messages, and list only those.
 Ask before installing anything, including voice typing. Walk me through steps 2 to 4 myself, one at a time.
 Don't read or send messages, use sudo, change privacy settings, or ask for Full Disk Access for yourself.
 ```
 
 **Or by hand:**
-1. Run this, then keep only your agents in `chats.json`, named as they are in Messages.
+1. Get the code:
    ```bash
-   git clone https://github.com/Vedant2100/agents-chat.git
+   git clone https://github.com/Vedant2100/agents-chat.git && cd agents-chat && cp chats.example.json chats.json
    ```
+   Then edit `chats.json`: keep the agents you text and add any others, named as they are in Messages. `"theme"` is `scarlet`,
+   `turquoise`, `violet`, `blue` or `orange`. Your list stays on your Mac; updates don't touch it.
 2. In System Settings > Privacy & Security > Full Disk Access, turn on **Terminal** and reopen it. This lets anything you run in
    Terminal read your files, so turn it off if you stop using this.
 3. Double-click **Start Chats**, keep its window open, and go to http://127.0.0.1:8764.
@@ -41,11 +43,12 @@ Right-click the extension's icon and choose **Options** to see what is missing. 
 set `"handle"` to its number or email, then restart the chats.
 
 ## Good to know
-- A red dot means an agent asked you something. **⌘/** shows the shortcuts.
+- A red dot means an agent asked you something. **⌘/** shows the shortcuts and the light or dark setting.
 - Enter waits for the agent to reply before sending your next message. **⌘Enter** sends now.
 - Drag the list to reorder it. Right-click something to set it aside.
 - On any page, highlight text, right-click and choose **Ask an agent**.
-- Notes live in the extension. **Removing it deletes them.**
+- The arrow at the bottom of the list exports the open chat as a file. The one in the notes exports them all.
+- Notes live in the extension. **Removing it deletes them**, so export them first.
 
 ## Privacy
 The chats are served to this Mac only, with no account or cloud. To show ChatGPT, Claude and Muse in the sidebar, the extension removes two

@@ -4,13 +4,13 @@ const put=(e,text)=>{e.hidden=!text;if(e.textContent!==text)e.textContent=text};
 const say=(id,is,status,fix='')=>{$(id).dataset.is=is;put($(id).querySelector('[role=status]'),status);put($(id).querySelector('p'),fix)};
 const get=async p=>(await fetch(HOME+p,{cache:'no-store'})).json();
 async function chats(){
-  let list;
-  try{list=(await get('api/chats')).chats.filter(c=>!c.members)}
+  let list,note;
+  try{({chats:list,note}=await get('api/chats'));list=list.filter(c=>!c.members)}
   catch(e){say('server','bad','Not running','In the agents-chat folder, double-click Start Chats and keep its window open.');say('voice','','Waiting');return say('messages','','Waiting')}
   say('server','ok','Running');
   try{
     const all=await Promise.all(list.map(async c=>({name:c.name,...await get(`c/${c.id}/api/chat`)}))),bad=all.find(c=>!c.ok);
-    bad?say('messages','bad','Needs a fix',bad.error||`${bad.name} wasn't found.`):say('messages','ok','Connected');
+    note?say('messages','bad','No agents',note):bad?say('messages','bad','Needs a fix',bad.error||`${bad.name} wasn't found.`):say('messages','ok','Connected');
   }catch(e){say('messages','bad','No answer')}
   try{
     const {missing,error}=await get('api/voice');  // error: chats started before this existed

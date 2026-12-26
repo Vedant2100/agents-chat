@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Agents",
-  "version": "1.10",
+  "version": "1.11",
   "description": "Your iMessage agents in the sidebar, next to any page.",
   "icons": {
     "16": "icon-16.png",
