@@ -12,13 +12,74 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 | Gemini   | http://127.0.0.1:8768   |
 | Hark     | http://127.0.0.1:8769   |
 
+## Setup
+Everything runs on your Mac. The page and the sidebar only work while the chats are running there.
+
+**You need** a Mac signed in to iMessage in the Messages app, with a conversation already started with each agent. Python comes with
+Apple's command line tools: run `xcode-select --install` if you don't have them.
+
+### 1. Get the code
+```bash
+git clone https://github.com/Vedant2100/agents-chat.git
+```
+Open `chats.json` and keep only the agents you text. Each `"name"` must match the contact or group name in Messages.
+
+### 2. Start the chats
+Double-click **Start Chats** (`Start Chats.command`) in the folder and keep its window open. macOS needs two permissions:
+
+| Permission | Why | How |
+|---|---|---|
+| Full Disk Access | To read your messages | System Settings > Privacy & Security > Full Disk Access: turn on **Terminal**, then quit and reopen it |
+| Automation | To send through Messages | Click **Allow** when macOS asks, the first time you send |
+
+Open http://127.0.0.1:8764. If your chats are there, it works.
+
+### 3. Add the sidebar
+For Chrome, Brave and other Chromium browsers with extension sidebars (116 or later).
+
+1. Open `brave://extensions` or `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and pick the `extension` folder.
+3. A setup page opens. It checks that the chats are running, that your agents were found, and asks for the microphone.
+4. Click the Agents icon in the toolbar to open or close the sidebar. If it isn't there, look under the puzzle piece and pin it.
+
+To see the setup page again, right-click the icon and choose **Options**. After updating the code, click the reload arrow on
+the extension's card, then reopen the sidebar.
+
+### 4. Talk instead of type (optional)
+Speech is turned into text on your Mac. The model is a 574 MB download.
+```bash
+brew install whisper-cpp
+```
+```bash
+curl -L --create-dirs -o "$HOME/Library/Application Support/InstinctChat/models/ggml-large-v3-turbo-q5_0.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+```
+Allow the microphone on the extension's setup page for the sidebar, and when the browser asks for the web page. The browser itself must
+also be on in System Settings > Privacy & Security > Microphone.
+
+### 5. Start with your Mac (optional)
+Add **Start Chats** in System Settings > General > Login Items.
+
+### If something is wrong
+| You see | Do this |
+|---|---|
+| "The chats aren't running" or a page that won't load | Start the chats again (step 2) |
+| "macOS blocked access to your Messages" | Turn on Full Disk Access for Terminal, then quit and reopen it |
+| "Couldn't find a conversation" | Fix the name in `chats.json`, or set `"handle"` to the number or email, then restart the chats |
+| The microphone is blocked | Right-click the Agents icon, choose **Options** and follow the Microphone line |
+
+The log is `~/Library/Logs/InstinctChat.log` when started with `run.sh`; Start Chats shows it in its window. `INSTINCT_DRYRUN=1` runs without sending anything.
+
+### Add an agent
+Add an entry to `chats.json` with the Messages group name or contact name and a free port.
+If the name is ambiguous, set `"handle"` to the phone number or email.
+`"theme"` is `scarlet`, `turquoise`, `violet`, `blue` or `orange` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`). Then restart the chats.
+
+## What it does
 - Reads `~/Library/Messages/chat.db` read-only; sends through Messages via AppleScript.
 - **Attachments:** `+` button, paste (⌘V), or drag-and-drop. Files are saved to
   `~/Pictures/Chat Uploads/` (Messages only reliably sends from there) and sent to the chat.
 - **Voice:** the mic button (or holding Space) records and shows live text, transcribed on this Mac with whisper.cpp, in
-  the message box to review before sending. Needs `brew install whisper-cpp` and
-  `ggml-large-v3-turbo-q5_0.bin` in `~/Library/Application Support/InstinctChat/models/`
-  (override with `WHISPER_MODEL`). Recordings are deleted after transcription.
+  the message box to review before sending. `WHISPER_MODEL` picks another model file. Recordings are deleted after transcription.
 - **Queue:** while your message is the latest (for up to 30 minutes), Enter holds a text until the other side has replied and gone quiet
   for 8 seconds. Queued texts show in the chat as dashed bubbles: click one to edit it, drag to reorder. ⌘Enter skips the wait. Queued texts go out one per reply, even with the page closed, and survive restarts
   (`~/Library/Application Support/InstinctChat/queue-<port>.json`).
@@ -53,12 +114,7 @@ The layout is kept per browser, and separately in the Mac app.
 ## Sidebar
 `extension/` puts the page above in the browser's sidebar, next to whatever tab is open. There, ChatGPT, Claude and Muse open inside
 the sidebar too, beside the list; click an agent to go back. ⌘-click opens one in a tab. If you are signed in to a site in the browser,
-the sidebar uses that. It works in Chrome, Brave and other Chromium browsers with extension sidebars (116 or later), on this Mac only.
-
-1. Open the browser's extensions page (`brave://extensions` or `chrome://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and pick the `extension` folder. Click its icon to open or close the sidebar.
-
-The first time you talk in the sidebar, a tab opens to ask for the microphone.
+the sidebar uses that. See [Setup](#3-add-the-sidebar) to install it.
 
 Those sites tell browsers not to show them inside another page. The extension lifts that for the sidebar only, by removing two of their
 security headers there (`X-Frame-Options` and `Content-Security-Policy`); tabs keep both. That needs access to those three sites,
@@ -73,14 +129,6 @@ and the extension reads nothing from them. Its access to the chat page is what l
 ## Ideas
 [`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.
 
-## Add a chat
-Add an entry to `chats.json` with the Messages group name or contact name and a free port.
-If the name is ambiguous, set `"handle"` to the phone number or email.
-`"theme"` is `scarlet`, `turquoise`, `violet`, `blue` or `orange` (leave out for blue); `"icon"` names a pair of files in `icons/` (`.svg` and `.png`).
-
-## Running
-`Instinct Chat.app` (in `~/Documents/Instinct Chat`) launches `instinct_server.py` there, which is (see `extras/instinct_server_shim.py`)
-now a shim that runs this repo's `server.py` — the app keeps its Full Disk Access.
-Alternatively double-click `Start Chats.command` (Terminal then needs Full Disk Access).
-
-Logs: `~/Library/Logs/InstinctChat.log`. Dry run (no sends): `INSTINCT_DRYRUN=1`.
+## On Vedant's Mac
+`Instinct Chat.app` (in `~/Documents/Instinct Chat`) starts the chats instead of Terminal: its `instinct_server.py` is a small file
+that runs this repo's `server.py` (see `extras/instinct_server_shim.py`), so the app keeps its Full Disk Access.

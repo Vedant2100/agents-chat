@@ -1,4 +1,5 @@
 chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true});
+chrome.runtime.onInstalled.addListener(({reason})=>{if(reason==='install')chrome.tabs.create({url:'setup.html'})});
 
 // These sites tell browsers not to show them inside another page. This lifts that in the sidebar only:
 // tab -1 means "not in a tab", so they stay protected in every tab, from every website.

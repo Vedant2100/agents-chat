@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up Agents</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--ok:#1a7f37;--bad:#d1242f}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--ok:#4ac26b;--bad:#ff6b6b}}
+*{box-sizing:border-box}
+body{max-width:520px;margin:12vh auto;padding:0 24px;background:var(--bg);color:var(--ink);font:15px/22px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+h1{margin:0 0 16px;font-size:22px;line-height:28px;font-weight:600}
+section{display:flex;align-items:center;gap:16px;min-height:72px;padding:14px 0;border-top:1px solid var(--line)}
+section div{flex:1}
+h2{margin:0;font:inherit;font-weight:600}
+p{margin:0;color:var(--muted)}
+[data-is=ok] p{color:var(--ok)}[data-is=bad] p{color:var(--bad)}
+button{flex:none;height:40px;padding:0 18px;border:0;border-radius:20px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none}
+#go{margin-top:16px}
+</style>
+<h1>Set up Agents</h1>
+<section id="server"><div><h2>Chats on this Mac</h2><p role="status">Checking…</p></div></section>
+<section id="messages"><div><h2>Messages</h2><p role="status">Checking…</p></div></section>
+<section id="mic"><div><h2>Microphone</h2><p role="status">Checking…</p></div><button type="button" hidden>Allow</button></section>
+<button type="button" id="go">Open the sidebar</button>
+<script src="setup.js"></script>
+</html>

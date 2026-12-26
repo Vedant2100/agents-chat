@@ -4,7 +4,7 @@ const chats=document.getElementById('chats'),home=new URL(chats.src).origin,open
 addEventListener('message',e=>{
   if(e.source!==chats.contentWindow||e.origin!==home)return;
   const {site:id,left,focus,mic}=e.data;
-  if(mic)return askMic();
+  if(mic)return setup('#mic');  // browsers don't show the microphone question in a sidebar
   document.body.style.setProperty('--left',`${Number(left)||0}px`);
   if(Object.hasOwn(SITES,id)&&!opened[id]){
     const f=opened[id]=document.createElement('iframe');
@@ -13,8 +13,16 @@ addEventListener('message',e=>{
   for(const k in opened)opened[k].hidden=k!==id;
   if(focus)(opened[id]||chats).focus();
 });
-// Browsers don't show the microphone question in a sidebar, so it is asked once in a tab.
-async function askMic(){
-  const {state}=await navigator.permissions.query({name:'microphone'});
-  if(state!=='granted')chrome.tabs.create({url:'mic.html'});
+let tab;  // the setup page, once opened from here
+async function setup(at=''){
+  const open=tab&&await chrome.tabs.get(tab).catch(()=>null);
+  if(!open)return tab=(await chrome.tabs.create({url:'setup.html'+at})).id;
+  chrome.tabs.update(tab,{active:true});chrome.tabs.reload(tab);
 }
+// The chats come from this Mac. Until they are running, say so and keep trying.
+const down=document.getElementById('down');
+down.querySelector('button').onclick=()=>setup();
+(async function wait(){
+  try{await fetch(home,{cache:'no-store'})}catch(e){down.hidden=false;chats.hidden=true;return setTimeout(wait,2000)}
+  if(!down.hidden){down.hidden=true;chats.hidden=false;chats.src=chats.src}
+})();

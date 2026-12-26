@@ -681,8 +681,8 @@ class Chat:
                 self.error += " Close matches: " + ", ".join(similar(self.name)) + "."
         except sqlite3.Error:
             self.chat = None
-            self.error = ("macOS blocked access to your Messages. Turn on Instinct Chat in System Settings > "
-                          "Privacy & Security > Full Disk Access.")
+            self.error = ("macOS blocked access to your Messages. In System Settings > Privacy & Security > "
+                          "Full Disk Access, turn on the app that runs the chats (Terminal, or Instinct Chat), then reopen it.")
         return self.chat
 
 
