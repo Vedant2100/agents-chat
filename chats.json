@@ -3,6 +3,8 @@
   "chats": [
     {"name": "Instinct", "port": 8765, "handle": "", "theme": "scarlet", "icon": "instinct"},
     {"name": "Pally",    "port": 8766, "handle": "", "theme": "turquoise", "icon": "pally"},
-    {"name": "Poke",     "port": 8767, "handle": "", "theme": "indigo", "icon": "poke"}
+    {"name": "Poke",     "port": 8767, "handle": "", "theme": "indigo", "icon": "poke"},
+    {"name": "Gemini",   "port": 8768, "handle": "", "theme": "ochre", "icon": "gemini"},
+    {"name": "Hark",     "port": 8769, "handle": "", "theme": "moss", "icon": "hark"}
   ]
 }

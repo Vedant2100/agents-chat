@@ -133,6 +133,19 @@ def find_chats(name, force_handle=""):
     return [r["id"] for r in hits], top["guid"], top["ident"], top["dn"] or name
 
 
+def similar(name, limit=5):
+    """Names of chats that contain name without matching it, to help set "handle" in chats.json."""
+    c = db()
+    rows = c.execute("select chat_identifier ident, display_name dn from chat").fetchall()
+    c.close()
+    book, want, out = contacts(), name.lower(), []
+    for r in rows:
+        who = r["dn"] or book.get(norm(r["ident"]), ("",))[0]
+        if want in f'{who} {r["ident"]}'.lower():
+            out.append(f'{who} ({r["ident"]})' if who else r["ident"])
+    return sorted(set(out))[:limit]
+
+
 def ts(d):
     if not d:
         return None
@@ -627,6 +640,8 @@ class Chat:
             self.error = None if self.chat else (
                 f'Couldn\'t find a conversation with "{self.name}". Check the contact or group name in '
                 f'chats.json, or set "handle" to its number or email.')
+            if not self.chat and similar(self.name):
+                self.error += " Close matches: " + ", ".join(similar(self.name)) + "."
         except sqlite3.Error:
             self.chat = None
             self.error = ("macOS blocked access to your Messages. Turn on Instinct Chat in System Settings > "
