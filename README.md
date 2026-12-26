@@ -93,7 +93,8 @@ If the name is ambiguous, set `"handle"` to the phone number or email.
 `unified.html` (port set by `"unified"` in `chats.json`) shows one agent at a time, each in its own copy of `index.html`.
 
 - **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
-- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** switch chats while the box is empty.
+- **Enter** with the box empty goes to the next agent with a dot. **↑** and **↓** switch chats while the box is empty. In the sidebar they go on to the sites and
+  notes; press **Enter** to type in one.
 - **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
 - **⌘/** or the keyboard button lists the shortcuts.
 

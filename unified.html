@@ -27,6 +27,7 @@ button{border:0;background:none;color:var(--muted);font:inherit;cursor:pointer}
 button:hover{background:var(--hover);color:var(--ink)}
 small,kbd,#tip{font-size:12px;line-height:16px}
 button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+nav :focus-visible{outline-offset:-2px!important}  /* the list clips what sticks out */
 .panel{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
 /* the list of agents, on the left; the ones set aside are at the bottom */
 #side{position:absolute;z-index:2;top:14px;left:14px;bottom:14px;width:var(--list);display:flex;flex-direction:column;padding:4px}
@@ -164,7 +165,11 @@ const hub=window.hub={
     if(!d||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey)return;
     e.preventDefault();if(!e.repeat)hub.step(d);
   },
-  step(d){const all=hub.bar,at=all.indexOf(hub.active);hub.show(all[at<0?(d>0?0:all.length-1):(at+d+all.length)%all.length])},
+  step(d){  // in the browser's sidebar, on through the sites and notes too
+    const webs=parent===window?[]:[...$('web').children].map(a=>a.dataset.site),all=[...hub.bar,...webs],at=all.indexOf(site.on||hub.active);
+    const id=all[at<0?(d>0?0:all.length-1):(at+d+all.length)%all.length];
+    webs.includes(id)?site.show(id,true):hub.show(id);
+  },
   next(){  // the next agent waiting on me, if any
     const at=hub.bar.indexOf(hub.active),n=hub.bar.length;  // -1 from the dock, so i=1 is the first in the bar
     for(let i=1;i<=n;i++){const id=hub.bar[(at+i)%n];if(id!==hub.active&&tabs.get(id).waiting){hub.show(id);return true}}
@@ -196,11 +201,11 @@ const hub=window.hub={
    this page says which one and where the list ends, and the sidebar does the rest. */
 const site={
   on:null,  // the one on screen, '' for none
-  show(id){
+  show(id,keys){  // keys: the arrows got here, so stay in the list to keep going; Enter goes in
     if(parent===window||site.on===id)return;
     if(id){hideCards();hub.chat(hub.active)?.leave();tabs.get(hub.active)?.btn.removeAttribute('aria-current')}
     site.on=id;document.body.classList.toggle('site',!!id);for(const a of $('web').children)a.dataset.site===id?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');
-    site.place(true);
+    site.place(!keys);if(keys)document.querySelector(`[data-site=${id}]`).focus();
   },
   place(focus,again){  // left: where the list ends; again: the icon of the site already open was pressed
     const left=14+(document.body.classList.contains('closed')?0:parseFloat(getComputedStyle(document.body).getPropertyValue('--list')));
@@ -213,6 +218,7 @@ $('web').onclick=e=>{
   if(a&&parent!==window&&(a.dataset.site==='notes'||!e.metaKey&&!e.ctrlKey&&!e.shiftKey)){e.preventDefault();site.on===a.dataset.site?site.place(true,true):site.show(a.dataset.site)}
 };
 $('again').onclick=()=>parent.postMessage({reload:site.on},'*');
+$('web').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.site===site.on&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();site.place(true)}};
 addEventListener('resize',()=>{if(site.on)site.place()});
 addEventListener('message',e=>{  // from the sidebar: ⌘B in the notes, or text highlighted on a web page for the agent on screen
   if(parent===window||e.source!==parent||!e.origin.startsWith('chrome-extension://')||!hub.active)return;
