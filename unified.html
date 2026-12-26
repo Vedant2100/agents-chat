@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chats</title>
+<link rel="icon" id="fav">
+<style>
+:root{--bg:#fff;--glass:rgba(255,255,255,.72);--ink:#1c1c1e;--muted:#5d5d62;--line:rgba(0,0,0,.08);--edge:#1f6feb;--dot:#c2570c}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--glass:rgba(40,40,44,.92);--ink:#ececee;--muted:#a8a8ae;--line:rgba(255,255,255,.08);--edge:#6aa1ff;--dot:#ff9f43}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}
+iframe.on{visibility:visible}
+nav{position:absolute;z-index:1;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+nav button{display:flex;align-items:center;gap:8px;height:38px;padding:4px 14px 4px 4px;border:1px solid transparent;border-radius:20px;background:none;color:var(--muted);font:inherit;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer}
+nav button:hover{color:var(--ink)}
+nav button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+nav [aria-current]{color:var(--ink);background:var(--glass);border-color:var(--line);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+nav img{width:28px;height:28px;border-radius:50%;display:block}
+nav i{width:8px;height:8px;border-radius:50%;background:var(--dot)}
+nav i[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#err{position:absolute;inset:80px 16px auto;text-align:center;color:var(--muted)}
+@media (max-width:400px){nav button{padding:4px}nav b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+nav b{font-weight:600}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Agents"></nav>
+<p id="err" role="alert"></p>
+<script>
+/* One agent at a time. Each is its own copy of index.html in a frame, so drafts, scroll, queue and voice stay separate.
+   The frames call window.hub; this page calls each frame's window.chat. */
+const $=id=>document.getElementById(id);
+const tabs=new Map();  // id -> {name, theme, btn, dot, sr, frame, waiting}
+const hub=window.hub={
+  active:null,ids:[],
+  name:id=>tabs.get(id).name,
+  theme:id=>tabs.get(id).theme,
+  chat:id=>tabs.get(id).frame.contentWindow.chat,
+  show(id){
+    if(!tabs.has(id))return;
+    if(hub.active&&hub.active!==id)hub.chat(hub.active)?.leave();
+    hub.active=id;
+    for(const [k,x] of tabs){x.frame.classList.toggle('on',k===id);k===id?x.btn.setAttribute('aria-current','true'):x.btn.removeAttribute('aria-current')}
+    $('fav').href=`c/${id}/icon.svg`;
+    try{localStorage.setItem('agent',id)}catch(e){}
+    hub.title();hub.chat(id)?.enter();
+  },
+  step(){hub.show(hub.ids[(hub.ids.indexOf(hub.active)+1)%hub.ids.length])},
+  next(){  // the next agent waiting on me, if any
+    const at=hub.ids.indexOf(hub.active),n=hub.ids.length;
+    for(let i=1;i<n;i++){const id=hub.ids[(at+i)%n];if(tabs.get(id).waiting){hub.show(id);return true}}
+    return false;
+  },
+  waiting(id,on){
+    const x=tabs.get(id);if(x.waiting===on)return;
+    x.waiting=on;x.dot.hidden=!on;x.sr.textContent=on?', waiting on you':'';hub.title();
+  },
+  title(){const n=[...tabs.values()].filter(x=>x.waiting).length;document.title=(n?`(${n}) `:'')+(hub.active?hub.name(hub.active):'Chats')},
+  key(e){  // ⌥1-9; true if handled
+    const m=/^Digit([1-9])$/.exec(e.code);
+    if(!m||!e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||m[1]>hub.ids.length)return false;
+    e.preventDefault();hub.show(hub.ids[m[1]-1]);return true;
+  }
+};
+addEventListener('keydown',e=>{
+  if(hub.key(e)||e.target!==document.body||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key.length===1&&e.key!==' '&&hub.active)hub.chat(hub.active)?.wake();  // focus slipped out of the chat: typing goes back to it
+});
+async function start(){
+  let list;
+  try{list=(await (await fetch('api/chats',{cache:'no-store'})).json()).chats}
+  catch(e){$('err').textContent='Server not running. Retrying…';return setTimeout(start,3000)}
+  $('err').textContent='';hub.ids=list.map(c=>c.id);
+  list.forEach((c,i)=>{
+    const btn=document.createElement('button'),img=new Image(),b=document.createElement('b'),dot=document.createElement('i'),sr=document.createElement('span');
+    img.src=`c/${c.id}/icon.svg`;img.alt='';b.textContent=c.name;dot.hidden=true;sr.className='sr';
+    btn.type='button';btn.title=`${c.name} (⌥${i+1})`;
+    btn.append(img,b,dot,sr);btn.onclick=()=>hub.show(c.id);$('nav').append(btn);
+    const frame=document.createElement('iframe');frame.title=c.name;frame.allow='microphone';
+    tabs.set(c.id,{...c,btn,dot,sr,frame,waiting:false});
+  });
+  let id;try{id=localStorage.getItem('agent')}catch(e){}
+  for(const [k,x] of tabs){x.frame.src=`c/${k}/`;document.body.append(x.frame)}
+  hub.show(tabs.has(id)?id:hub.ids[0]);
+}
+start();
+</script>
+</body>
+</html>

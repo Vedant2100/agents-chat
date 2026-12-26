@@ -5,6 +5,7 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 
 | Chat     | URL                     |
 |----------|-------------------------|
+| All      | http://127.0.0.1:8764   |
 | Instinct | http://127.0.0.1:8765   |
 | Pally    | http://127.0.0.1:8766   |
 | Poke     | http://127.0.0.1:8767   |
@@ -24,6 +25,14 @@ serves every chat in `chats.json` on its own port, bound to 127.0.0.1:
 - **Reactions:** tapbacks and emoji reactions show on the message they belong to (view only).
 - **Background:** the star field from vedant2100.github.io, built into `index.html`, with light and dark versions.
   (`/wallpaper` still serves the Mac desktop picture, but the page no longer uses it.)
+
+## All chats on one page
+`unified.html` (port set by `"unified"` in `chats.json`) shows one agent at a time, each in its own copy of `index.html`.
+
+- **Dot:** that agent asked something and you haven't answered. It is a simple check for a question mark.
+- **Enter** with the box empty goes to the next agent with a dot. **Tab** goes to the next agent; **⌥1**, **⌥2**, … to a given one.
+- **`@poke …`** or **`@all …`** sends to other agents without leaving this one. Highlight text first to pass it on.
+- **Shift+Tab** from the box reaches the other buttons.
 
 ## Ideas
 [`ideas/`](ideas/) describes One room: running both agents from a single conversation, with GitHub issues as the memory.

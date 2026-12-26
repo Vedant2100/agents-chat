@@ -497,6 +497,7 @@ def wallpaper():
 class Chat:
     def __init__(self, cfg):
         self.name = cfg["name"]
+        self.id = re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-")  # used in the unified page's URLs
         self.port = int(cfg["port"])
         self.handle = (cfg.get("handle") or "").strip()
         self.theme = re.sub(r"[^a-z0-9-]", "", (cfg.get("theme") or "").lower())
@@ -633,9 +634,11 @@ class Chat:
         return self.chat
 
 
-def make_handler(ch):
-    origins = (f"http://127.0.0.1:{ch.port}", f"http://localhost:{ch.port}")
-    hosts = (f"127.0.0.1:{ch.port}", f"localhost:{ch.port}")
+def make_handler(port, only=None, chats=()):
+    """Handler for one chat's own port (only), or for the unified page, which serves each of chats under /c/<id>/."""
+    origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
+    hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
+    by_id = {c.id: c for c in chats}
 
     class H(BaseHTTPRequestHandler):
         server_version = "InstinctChat"
@@ -666,38 +669,55 @@ def make_handler(ch):
                         break
                     self.wfile.write(b)
 
+        def _page(self, name, attrs=""):
+            with open(os.path.join(HERE, name), "rb") as f:
+                b = f.read().replace(b'<html lang="en">', f'<html lang="en"{attrs}>'.encode(), 1)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                             "script-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def _route(self, path):
+            """(chat, path within that chat). The chat is None for the unified page itself."""
+            if only:
+                return only, path
+            m = re.match(r"/c/([a-z0-9-]+)(/.*)$", path)
+            return (by_id.get(m[1]), m[2]) if m else (None, path)
+
         def _ready(self):
-            if not ch.chat:
-                ch.load()
-            return ch.chat
+            if not self.ch.chat:
+                self.ch.load()
+            return self.ch.chat
 
         def do_GET(self):
             if self.headers.get("Host", "") not in hosts:
                 return self._json({"error": "forbidden"}, 403)
             u = urlparse(self.path)
-            if u.path == "/":
-                with open(os.path.join(HERE, "index.html"), "rb") as f:
-                    b = f.read()
-                if ch.theme:
-                    b = b.replace(b'<html lang="en">', f'<html lang="en" data-theme="{ch.theme}">'.encode(), 1)
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Cache-Control", "no-store")
-                self.send_header("Content-Security-Policy",
-                                 "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                                 "script-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:")
-                self.send_header("Content-Length", str(len(b)))
-                self.end_headers()
-                return self.wfile.write(b)
-            if u.path in ("/icon.svg", "/icon.png"):
-                p = os.path.join(HERE, "icons", ch.icon + u.path[5:])
+            ch, path = self._route(u.path)
+            self.ch = ch
+            if not ch:
+                if u.path == "/":
+                    return self._page("unified.html")
+                if u.path == "/api/chats":
+                    return self._json({"chats": [{"id": c.id, "name": c.name, "theme": c.theme} for c in chats]})
+                return self._json({"error": "not found"}, 404)
+            if path == "/":
+                attrs = f' data-theme="{ch.theme}"' if ch.theme else ""
+                return self._page("index.html", attrs + ("" if only else f' data-hub="{ch.id}"'))
+            if path in ("/icon.svg", "/icon.png"):
+                p = os.path.join(HERE, "icons", ch.icon + path[5:])
                 if not ch.icon or not os.path.isfile(p):
                     return self._json({"error": "not found"}, 404)
                 return self._file(p, "image/svg+xml" if p.endswith("svg") else "image/png", "no-cache")
-            if u.path == "/api/chat":
+            if path == "/api/chat":
                 c = self._ready()
                 return self._json({"ok": bool(c), "title": c[3] if c else ch.name, "error": ch.error})
-            if u.path == "/api/messages":
+            if path == "/api/messages":
                 if not self._ready():
                     return self._json({"error": ch.error}, 503)
                 after = int((parse_qs(u.query).get("after") or ["0"])[0] or 0)
@@ -706,9 +726,9 @@ def make_handler(ch):
                                        "reactions": reactions(ch.chat[0])})
                 except sqlite3.Error as e:
                     return self._json({"error": f"Messages database busy or blocked: {e}"}, 503)
-            if u.path == "/api/queue":
+            if path == "/api/queue":
                 return self._json({"items": ch.queue_list(), "controls": True})
-            if u.path == "/att":
+            if path == "/att":
                 try:
                     p, mime = attachment_path(int((parse_qs(u.query).get("id") or ["0"])[0]))
                 except (ValueError, sqlite3.Error):
@@ -716,7 +736,7 @@ def make_handler(ch):
                 if not p:
                     return self._json({"error": "not found"}, 404)
                 return self._file(p, mime)
-            if u.path == "/wallpaper":
+            if path == "/wallpaper":
                 p, mime = wallpaper()
                 if not p:
                     return self._json({"error": "no wallpaper"}, 404)
@@ -729,7 +749,10 @@ def make_handler(ch):
                     or (origin and origin not in origins)):
                 return self._json({"error": "forbidden"}, 403)
             u = urlparse(self.path)
-            path = u.path
+            ch, path = self._route(u.path)
+            self.ch = ch
+            if not ch:
+                return self._json({"error": "not found"}, 404)
             if path == "/api/voice-warm":
                 try:
                     WHISPER.warm()
@@ -826,27 +849,38 @@ def make_handler(ch):
 def load_config():
     path = os.environ.get("CHATS_CONFIG", os.path.join(HERE, "chats.json"))
     if os.environ.get("INSTINCT_NAME") or os.environ.get("INSTINCT_PORT"):
-        return [{"name": os.environ.get("INSTINCT_NAME", "Instinct"),
-                 "port": int(os.environ.get("INSTINCT_PORT", "8765")),
-                 "handle": os.environ.get("INSTINCT_HANDLE", "")}]
+        return {"chats": [{"name": os.environ.get("INSTINCT_NAME", "Instinct"),
+                           "port": int(os.environ.get("INSTINCT_PORT", "8765")),
+                           "handle": os.environ.get("INSTINCT_HANDLE", "")}]}
     with open(path) as f:
-        return json.load(f)["chats"]
+        return json.load(f)
 
 
 def main():
-    servers = []
-    for cfg in load_config():
+    servers, chats = [], []
+    config = load_config()
+    for cfg in config["chats"]:
         ch = Chat(cfg)
         ch.load()
         try:
-            srv = ThreadingHTTPServer(("127.0.0.1", ch.port), make_handler(ch))
+            srv = ThreadingHTTPServer(("127.0.0.1", ch.port), make_handler(ch.port, ch))
         except OSError as e:
             print(f"{ch.name}: port {ch.port} unavailable ({e}); skipping")
             continue
         servers.append(srv)
+        chats.append(ch)
         threading.Thread(target=ch.run_queue, daemon=True).start()
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         print(f"{ch.name} running at http://127.0.0.1:{ch.port}" + (f"  (note: {ch.error})" if ch.error else ""))
+    if chats and config.get("unified"):
+        port = int(config["unified"])
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(port, chats=chats))
+            servers.append(srv)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            print(f"All chats at http://127.0.0.1:{port}")
+        except OSError as e:
+            print(f"All chats: port {port} unavailable ({e}); skipping")
     if not servers:
         print("No chat servers started.")
         return 1
