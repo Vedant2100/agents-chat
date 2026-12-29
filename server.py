@@ -715,6 +715,18 @@ class Chat:
             self._save_queue()
         return ok, None if ok else q["error"]
 
+    def queue_send_all(self, ids):
+        """Send these in order, without waiting for replies. Stops at the first that fails; any already gone are skipped."""
+        with self.lock:
+            for i in ids:
+                with self.qlock:
+                    if not any(q["id"] == i for q in self.queue):
+                        continue
+                ok, err = self.queue_send(i)
+                if not ok:
+                    return False, err
+        return True, None
+
     def _replied(self):
         """Id of their message if it is the latest one in the chat, else None."""
         recent = messages(self.chat[0], limit=50)
@@ -1113,8 +1125,12 @@ def make_handler(port, chats, groups, note=None):
                         return self._json({"ok": False, "error": "That message has already been sent."}, 409)
                     return self._json({"ok": True})
                 if path == "/api/queue/send":
-                    if not d.get("id") or not self._ready():
+                    ids = d.get("ids")
+                    if not (d.get("id") or isinstance(ids, list)) or not self._ready():
                         return self._json({"ok": False, "error": ch.error or "bad request"}, 400)
+                    if ids:
+                        ok, err = ch.queue_send_all(ids)
+                        return self._json({"ok": ok, "error": err}, 200 if ok else 409)
                     with ch.lock:
                         ok, err = ch.queue_send(d["id"])
                     return self._json({"ok": ok, "error": err}, 200 if ok else 409)

@@ -44,7 +44,7 @@ set `"handle"` to its number or email, then restart the chats.
 
 ## Good to know
 - A red dot means an agent asked you something. **⌘/** shows the shortcuts and the light or dark setting.
-- Enter waits for the agent to reply before sending your next message. **⌘Enter** sends now.
+- Enter waits for the agent to reply before sending your next message. **⌘Enter** sends now; in an empty box, it sends everything waiting.
 - Drag the list to reorder it. Right-click something to set it aside.
 - On any page, highlight text, right-click and choose **Ask an agent**.
 - The arrow at the bottom of the list exports the open chat as a file. The one in the notes exports them all.
