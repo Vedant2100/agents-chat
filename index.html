@@ -109,6 +109,8 @@ button:disabled{opacity:.4;cursor:default}
 .q .b:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
 .q.err .b{border-color:var(--bad)}.q .meta{grid-column:1/-1;text-align:right}
 .q.sending{opacity:.5}.q.drag{opacity:.4}
+#hurry{align-items:flex-end}#hurry[hidden]{display:none}#hurry button{width:auto;height:32px;padding:0 14px;border-radius:var(--r-row);background:none;color:var(--muted);font-weight:500}
+#hurry button:hover:not(:disabled){background:var(--hover);color:var(--ink)}#hurry button:disabled{opacity:.5}
 .q .x{opacity:0;transition:opacity .12s}
 .q:hover .x,.q:focus-within .x{opacity:1}
 @media (hover:none){.q .x{opacity:1}}
@@ -146,7 +148,7 @@ look();addEventListener('storage',look);
 </head>
 <body>
 <header><div class="who"><div class="card"><div class="dot" id="dot" aria-hidden="true"><img src="icon.svg" alt="" onerror="this.remove()"></div><div><h1 id="title">Chat</h1><small id="status"></small></div></div></div></header>
-<main id="scroll"><div class="thread"><div class="wrap" id="list"></div><div class="wrap" id="queue" aria-label="Queued messages"></div></div></main>
+<main id="scroll"><div class="thread"><div class="wrap" id="list"></div><div class="wrap" id="queue" aria-label="Queued messages"></div><div class="wrap" id="hurry" hidden><button type="button" title="⌘Enter in an empty message box"></button></div></div></main>
 <footer><div id="box">
 <div id="tray"><div class="chip" id="quote" hidden><span></span><button type="button" class="x" aria-label="Remove quote" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div></div>
 <p class="bar" id="voice" role="status" hidden></p>
@@ -307,7 +309,7 @@ $('f').addEventListener('submit',async e=>{
   }catch(err){notice('Not sent: '+(err.message||"can't connect"))}
   busy=false;focusBox();
 });
-t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle')return;sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
+t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!t.value.trim()&&!pending.length&&!quote&&!busy&&recState==='idle'){if(e.metaKey||e.ctrlKey)hurry();return}sendNow=e.metaKey||e.ctrlKey;$('f').requestSubmit()}});
 t.addEventListener('input',e=>{if(e.isTrusted)notice();  // typing puts a problem away
   t.style.height='';t.style.height=Math.min(t.scrollHeight,160)+'px';showTo()});
 
@@ -368,10 +370,24 @@ const replyDue=()=>!group&&queueLive!==null&&(queueLive||!!lastMsg&&lastMsg.me&&
 let queueSeen='',dragged=null;
 const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Instinct':'1'},body:JSON.stringify(d)});
   const j=await r.json();if(!j.ok)throw new Error(j.error)};
+let waiting=[],hurrying=false;  // the ones Send now or Send all would send
+function drawHurry(){
+  const was=pinned,b=$('hurry').firstChild;$('hurry').hidden=!waiting.length&&!hurrying;b.disabled=hurrying;
+  if(!hurrying)b.textContent=waiting.length>1?'Send all':'Send now';
+  if(was)scroll.scrollTop=scroll.scrollHeight;
+}
+async function hurry(){
+  if(!waiting.length||hurrying)return;
+  hurrying=true;notice();drawHurry();
+  try{await post('api/queue/send',{ids:waiting});lastMsg={me:true,t:Date.now()}}catch(err){notice(err.message||"can't connect")}
+  hurrying=false;await drawQueue();setTimeout(poll,600);
+}
+$('hurry').firstChild.onclick=()=>{hurry();focusBox()};
 async function drawQueue(){
   let items;
   try{const r=await fetch('api/queue',{cache:'no-store'});if(!r.ok)return;const j=await r.json();items=j.items}catch(e){return}
   queueLive=items.length>0&&!items[0].error;
+  waiting=items.filter(q=>!q.error&&!q.sending).map(q=>q.id);drawHurry();
   const key=JSON.stringify(items);if(dragged||key===queueSeen)return;queueSeen=key;
   const stay=pinned||items.length>queueEl.children.length;queueEl.innerHTML='';
   items.forEach((q,i)=>{
